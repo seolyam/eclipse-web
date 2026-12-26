@@ -1,8 +1,8 @@
 import "server-only";
 import { adminConfigured, askCode, lookOfMessage, unaskCode } from "@/lib/data/admin";
 import { NO_MENTIONS, codeBlock, plain } from "@/lib/discord";
-import { botConfigured, messageOf, messagesAfter, replyTo } from "@/lib/discord-bot";
-import { SHOWCASE_CHANNEL, codeAfter, codeIn, images, lookWithCode, type ShowcaseMessage } from "@/lib/showcase-post";
+import { botConfigured, messageOf, messagesAfter, messagesBefore, replyTo } from "@/lib/discord-bot";
+import { SHOWCASE_CHANNEL, codeFor, codeIn, images, lookWithCode, type ShowcaseMessage } from "@/lib/showcase-post";
 import { siteUrl } from "@/lib/site";
 import { EPHEMERAL, FORM, MESSAGE, UPDATE, say, type ClickAnswer, type Form, type Interaction, type Reply } from "./reply";
 import { addShowcaseLook, moderates } from "./showcase-look";
@@ -52,7 +52,8 @@ export async function askForCode(interaction: Interaction, t: T = translator(int
   if (post.author.bot || !images(post).length) return say(t("bot.ask.noPicture"));
 
   // Nobody is asked for a code that is already there.
-  const given = codeIn(post.content) ? post : codeAfter(post, await messagesAfter(SHOWCASE_CHANNEL, post.id));
+  const around = () => Promise.all([messagesBefore(SHOWCASE_CHANNEL, post.id), messagesAfter(SHOWCASE_CHANNEL, post.id)]);
+  const given = codeIn(post.content) ? post : await around().then(([earlier, later]) => codeFor(post, [...earlier, post, ...later]));
   if (given) return say(t("bot.ask.given", { url: messageUrl(interaction.guild_id, given.id) }));
   const existing = await lookOfMessage(post.id);
   if (existing) return say(t("bot.add.already", { url: lookUrl(existing) }));

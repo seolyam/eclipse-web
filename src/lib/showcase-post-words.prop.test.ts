@@ -2,7 +2,7 @@ import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-const { codeAfter, codeIn, lookWithCode, showcaseLook } = await import("./showcase-post");
+const { codeFor, codeIn, lookWithCode, showcaseLook } = await import("./showcase-post");
 type Message = import("./showcase-post").ShowcaseMessage;
 
 const encode = (lines: string) => `ECA1:${Buffer.from(lines).toString("base64")}`;
@@ -73,8 +73,7 @@ describe("the look a post becomes", () => {
         const own = all.filter((x) => x.author.id === m.author.id && x.attachments.length);
         expect(own.some((x) => x.timestamp === made.look.createdAt)).toBe(true);
       }
-      const [first, ...later] = all;
-      if (first.attachments.length) expect([first.author.id, undefined]).toContain(codeAfter(first, later)?.author.id);
+      for (const m of all) if (m.attachments.length) expect([m.author.id, undefined]).toContain(codeFor(m, all)?.author.id);
     }), { numRuns: 500 });
   });
 

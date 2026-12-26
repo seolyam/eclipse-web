@@ -169,13 +169,16 @@ function lookOf(
   };
 }
 
-/** A later message by the picture's own player that gives its code. */
-export function codeAfter(picture: ShowcaseMessage, later: ShowcaseMessage[]): ShowcaseMessage | null {
-  const channel = [picture, ...later];
+/**
+ * The message by the picture's own player that gives its code, in the channel around it, oldest
+ * first: the first one after it, or else the last one sent ahead of it.
+ */
+export function codeFor(picture: ShowcaseMessage, channel: ShowcaseMessage[]): ShowcaseMessage | null {
   const byId = new Map(channel.map((m) => [m.id, m]));
-  return later.find((m, i) =>
-    m.author.id === picture.author.id && codeIn(m.content) !== null
-    && pictureFor(m, byId, channel.slice(0, i + 1))?.id === picture.id) ?? null;
+  const gives = (m: ShowcaseMessage) =>
+    m.author.id === picture.author.id && codeIn(m.content) !== null && pictureFor(m, byId, channel)?.id === picture.id;
+  const at = channel.findIndex((m) => m.id === picture.id);
+  return channel.slice(at + 1).find(gives) ?? channel.slice(0, at).findLast(gives) ?? null;
 }
 
 /**
