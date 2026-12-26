@@ -14,6 +14,7 @@ const PAGE_KEYS = {
   "/dressing-room": "dressingRoom",
   "/mounts": "mounts",
   "/guide": "guide",
+  "/changelog": "changelog",
   "/privacy": "privacy",
 } as const;
 

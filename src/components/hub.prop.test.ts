@@ -80,7 +80,8 @@ describe("the links between pages of looks", () => {
       try {
         backToLastPage("/community-gallery", { ...f, page: at }, total);
       } catch (e) {
-        sentTo = (e as { digest: string }).digest.split(";")[2];
+        // NEXT_REDIRECT;type;address;status; and the address may hold a ";" of its own.
+        sentTo = (e as { digest: string }).digest.split(";").slice(2, -2).join(";");
       }
       if (pages === 0 || at <= pages) expect(sentTo).toBeNull();
       else expect(load(new URL(sentTo!, "https://eclipse.test"))).toEqual({ ...f, page: pages });

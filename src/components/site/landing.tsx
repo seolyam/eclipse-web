@@ -131,12 +131,15 @@ export function Download() {
             <p>{t("downloadLead")}</p>
             <div className="download__btns">
               <a className="btn btn--primary" href={downloadUrl} target="_blank" rel="noopener" data-download>
-                <Icon id="i-download" /><span>{t("downloadZip")}</span>
+                <Icon id="i-download" /><span>{t("downloadPacks")}</span>
               </a>
               <Suspense fallback={<DllLink />}><DllButton /></Suspense>
             </div>
             <p className="fine">
               Google Drive &middot; Windows &middot; World of Warcraft 3.3.5a (12340)
+            </p>
+            <p className="fine">
+              {t("downloadUpdate")}{" "}<Link href="/changelog" prefetch={false}>{t("whatsNew")}</Link>
             </p>
             <Suspense fallback={null}><EarlierDlls /></Suspense>
           </div>

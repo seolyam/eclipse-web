@@ -19,6 +19,12 @@ describe("the Download section's links", () => {
     expect(marked.some((a) => a.includes("dinput8.dll"))).toBe(true);
   });
 
+  it("sends players to one Drive folder that holds both packs, not to a single file", () => {
+    const drive = marked.filter((a) => a.includes("drive.google.com"));
+    expect(drive).toHaveLength(1);
+    expect(drive[0]).toMatch(/href="https:\/\/drive\.google\.com\/drive\/folders\/[\w-]{20,}/);
+  });
+
   it("marks nothing that only scrolls to the section", () => {
     expect(marked.filter((a) => a.includes('href="#'))).toEqual([]);
   });

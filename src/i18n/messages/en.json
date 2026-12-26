@@ -111,7 +111,7 @@
     },
     "missing": {
       "question": "The HD font or some Incarnations are missing",
-      "answer": "Those need the `Eclipse` folder from Eclipse.zip, next to `Wow.exe` as well. `dinput8.dll` runs on its own, but with fewer features."
+      "answer": "Those need the `Eclipse` folder from `Eclipse.zip`, next to `Wow.exe` as well. `dinput8.dll` runs on its own, but with fewer features."
     },
     "names": {
       "question": "Pieces show file names instead of their real names",
@@ -253,6 +253,7 @@
     "label": "Footer",
     "features": "Features",
     "guide": "Setup guide",
+    "changelog": "Changelog",
     "privacy": "Privacy",
     "legal": "Eclipse is a free fan project and is not affiliated with Blizzard Entertainment. World of Warcraft and the artwork shown are property of Blizzard Entertainment, Inc. Studio backdrops and item rings are from <narcissus>Narcissus</narcissus> by Peterodox (CC BY-NC-SA 4.0)."
   },
@@ -376,12 +377,14 @@
     "featuresTitle": "Everything in one overlay",
     "featuresLead": "Press <kbd>F2</kbd> in game to open it. The key can be changed in Settings.",
     "downloadTitle": "Download Eclipse",
-    "downloadLead": "Includes the retail asset pack: items, mounts, fonts, effects and spells.",
-    "downloadZip": "Download Eclipse.zip",
+    "downloadLead": "You need dinput8.dll and the packs from our Google Drive folder. Everyone needs the base pack, Eclipse.zip, in the Old folder. Eclipse.rar, in the New folder, adds the retail races, the Midnight and The War Within sets, and the remaining retail mounts.",
+    "downloadPacks": "Open the packs folder",
+    "downloadUpdate": "Updating from 1.0.0? You only need the new dinput8.dll and Eclipse.rar from the New folder.",
+    "whatsNew": "What's new",
     "dllEarlier": "Earlier DLL:",
     "dllAll": "All versions",
     "extract": "Extract",
-    "extractBody": "Unzip <code>Eclipse.zip</code> anywhere.",
+    "extractBody": "Extract <code>Eclipse.zip</code>, then <code>Eclipse.rar</code> to the same place, so both fill one <code>Eclipse</code> folder. The .rar opens with 7-Zip or WinRAR.",
     "copy": "Copy",
     "copyBody": "Place <code>dinput8.dll</code> and the <code>Eclipse</code> folder next to <code>Wow.exe</code>.",
     "play": "Play",
@@ -513,11 +516,11 @@
   },
   "guide": {
     "title": "Setup",
-    "lead": "About two minutes. There is no installer, and nothing is written to the game's own files.",
+    "lead": "About two minutes once the files are downloaded. There is no installer, and nothing is written to the game's own files.",
     "steps": {
       "files": {
         "title": "Put the files beside Wow.exe",
-        "body": "Copy dinput8.dll and the Eclipse folder into your World of Warcraft 3.3.5a folder (build 12340), next to Wow.exe."
+        "body": "Extract both packs to the same place, so they fill one Eclipse folder. Copy that folder and dinput8.dll into your World of Warcraft 3.3.5a folder (build 12340), next to Wow.exe."
       },
       "start": {
         "title": "Start the game and press F2",
@@ -547,11 +550,83 @@
       "colours": "Your character colours"
     },
     "notCarried": "It carries no position, movement, combat or chat. The switches on that page choose which parts of your look travel.",
+    "linkTitle": "Link your game to the website",
+    "linkBody": "Linking backs up your saved loadouts to your account, brings them back on another PC, and lets you send looks from the Community Gallery into the game. It is optional.",
+    "link": {
+      "open": "In the game, press F2 and open Wardrobe, then Loadout. Press Link website, then Get a code: your browser opens the Loadouts page.",
+      "code": "Sign in with Discord and press Link a game. The page shows a code that works once and lasts ten minutes.",
+      "enter": "Back in the game, type the code and press Link.",
+      "done": "Save a loadout in the game. It appears on the Loadouts page a few seconds later."
+    },
+    "linkAfter": "After that it syncs by itself. To bring a look the other way, press Send to game on it here, then open the Loadout page in Eclipse. Your loadouts stay private until you make one public.",
+    "linkOpen": "Open Loadouts",
     "helpTitle": "If something goes wrong",
     "stuck": "Still stuck? <discord>Ask in the Eclipse Discord</discord>, in the bug reports channel.",
     "removeTitle": "Remove it",
     "removeBody": "Delete dinput8.dll and the Eclipse folder. The game goes back to how it was.",
     "browse": "Browse the Community Gallery"
+  },
+  "changelog": {
+    "title": "Changelog",
+    "lead": "What changed in each version of the Eclipse overlay. The newest is on the <download>download page</download>.",
+    "releases": {
+      "v110": {
+        "general": {
+          "title": "General improvements",
+          "points": {
+            "p1": "Fixed most known bugs and crash issues.",
+            "p2": "Significantly improved multiplayer synchronization.",
+            "p3": "General stability improvements."
+          }
+        },
+        "ui": {
+          "title": "UI & customization",
+          "points": {
+            "p1": "Complete UI overhaul across most tabs and subtabs.",
+            "p2": "Added Custom Shaders as skins.",
+            "p3": "Added Custom Cursors with extensive customization options.",
+            "p4": "Added World Color, allowing you to customize the colors of any zone, instance, or map in-game.",
+            "p5": "Reworked the Effects tab and merged it with Auras.",
+            "p6": "Cosmetics are now shared with Loadouts.",
+            "p7": "Added Item Randomizer."
+          }
+        },
+        "studio": {
+          "title": "Eclipse Studio",
+          "intro": "Introducing Studio, a new workspace that gives you more control over customization:",
+          "points": {
+            "p1": "Customize and color individual parts of mounts and items.",
+            "p2": "Create your own custom items and mounts.",
+            "p3": "Take panoramic pictures of your character.",
+            "p4": "More creative freedom and customization possibilities."
+          }
+        },
+        "combat": {
+          "title": "Visual & combat",
+          "points": {
+            "p1": "Added Spell Preview.",
+            "p2": "Completely reworked Retail Combat Text, now matching Retail 1:1.",
+            "p3": "Reworked Enchant Preview."
+          }
+        },
+        "races": {
+          "title": "Races & character customization",
+          "points": {
+            "p1": "Added all Retail races.",
+            "p2": "Added every customization option for all races, including unreleased customization options.",
+            "p3": "Added all Retail races to the character selection screen."
+          }
+        },
+        "content": {
+          "title": "New content",
+          "points": {
+            "p1": "Added all Midnight sets up to Season 2.",
+            "p2": "Added all The War Within sets.",
+            "p3": "Added all remaining Retail mounts that were previously missing from Eclipse."
+          }
+        }
+      }
+    }
   },
   "privacy": {
     "title": "Privacy",
@@ -684,7 +759,7 @@
   },
   "sendToGame": {
     "sent": "Sent as \"{name}\"",
-    "sentHint": "It arrives with your next sync. Press Sync now in Eclipse to get it sooner.",
+    "sentHint": "It arrives with your next sync. Open the Loadout page in Eclipse to get it sooner.",
     "savedToSets": "Saved to your sets as \"{name}\"",
     "linkHint": "Link your game to get it there.",
     "button": "Send to game"
@@ -1068,6 +1143,10 @@
     "guide": {
       "title": "Setup guide for WoW 3.3.5a",
       "description": "Set up Eclipse for World of Warcraft 3.3.5a in about two minutes. There is no installer, and nothing is written to the game's own files."
+    },
+    "changelog": {
+      "title": "Changelog: what is new in Eclipse",
+      "description": "What each version of the Eclipse overlay for World of Warcraft 3.3.5a added, changed and fixed, with the newest version first."
     },
     "privacy": {
       "title": "Privacy",
