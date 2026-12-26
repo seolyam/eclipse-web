@@ -111,7 +111,7 @@
     },
     "missing": {
       "question": "The HD font or some Incarnations are missing",
-      "answer": "Those need the `Eclipse` folder from `Eclipse-1-Base.zip`, next to `Wow.exe` as well. `dinput8.dll` runs on its own, but with fewer features."
+      "answer": "Those need the `Eclipse` folder from `Eclipse.zip`, next to `Wow.exe` as well. `dinput8.dll` runs on its own, but with fewer features."
     },
     "names": {
       "question": "Pieces show file names instead of their real names",
@@ -377,14 +377,14 @@
     "featuresTitle": "Everything in one overlay",
     "featuresLead": "Press <kbd>F2</kbd> in game to open it. The key can be changed in Settings.",
     "downloadTitle": "Download Eclipse",
-    "downloadLead": "You need dinput8.dll and the packs from our Google Drive folder. Eclipse-1-Base is for everyone. Eclipse-2-Retail is new: it adds the retail races, the Midnight and The War Within sets, and the remaining retail mounts.",
+    "downloadLead": "You need dinput8.dll and the packs from our Google Drive folder. Everyone needs the base pack, Eclipse.zip, in the Old folder. Eclipse.rar, in the New folder, adds the retail races, the Midnight and The War Within sets, and the remaining retail mounts.",
     "downloadPacks": "Open the packs folder",
-    "downloadUpdate": "Updating from 1.0.0? You only need the new dinput8.dll and Eclipse-2-Retail.rar.",
+    "downloadUpdate": "Updating from 1.0.0? You only need the new dinput8.dll and Eclipse.rar from the New folder.",
     "whatsNew": "What's new",
     "dllEarlier": "Earlier DLL:",
     "dllAll": "All versions",
     "extract": "Extract",
-    "extractBody": "Extract <code>Eclipse-1-Base.zip</code>, then <code>Eclipse-2-Retail.rar</code> to the same place, so both fill one <code>Eclipse</code> folder. The .rar opens with 7-Zip or WinRAR.",
+    "extractBody": "Extract <code>Eclipse.zip</code>, then <code>Eclipse.rar</code> to the same place, so both fill one <code>Eclipse</code> folder. The .rar opens with 7-Zip or WinRAR.",
     "copy": "Copy",
     "copyBody": "Place <code>dinput8.dll</code> and the <code>Eclipse</code> folder next to <code>Wow.exe</code>.",
     "play": "Play",

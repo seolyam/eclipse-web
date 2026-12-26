@@ -111,7 +111,7 @@
     },
     "missing": {
       "question": "Нет HD-шрифта или части инкарнаций",
-      "answer": "Для них нужна папка `Eclipse` из `Eclipse-1-Base.zip`, тоже рядом с `Wow.exe`. `dinput8.dll` работает и сам по себе, но с меньшим числом функций."
+      "answer": "Для них нужна папка `Eclipse` из `Eclipse.zip`, тоже рядом с `Wow.exe`. `dinput8.dll` работает и сам по себе, но с меньшим числом функций."
     },
     "names": {
       "question": "Вместо названий предметов показаны имена файлов",
@@ -377,14 +377,14 @@
     "featuresTitle": "Всё в одном оверлее",
     "featuresLead": "Нажмите <kbd>F2</kbd> в игре, чтобы открыть его. Клавишу можно сменить в настройках.",
     "downloadTitle": "Скачать Eclipse",
-    "downloadLead": "Нужны dinput8.dll и пакеты из нашей папки на Google Drive. Eclipse-1-Base нужен всем. Eclipse-2-Retail — новый: расы Retail, комплекты Midnight и The War Within и остальные маунты Retail.",
+    "downloadLead": "Нужны dinput8.dll и пакеты из нашей папки на Google Drive. Базовый пакет Eclipse.zip из папки Old нужен всем. Eclipse.rar из папки New добавляет расы Retail, комплекты Midnight и The War Within и остальные маунты Retail.",
     "downloadPacks": "Открыть папку с пакетами",
-    "downloadUpdate": "Обновляетесь с 1.0.0? Нужны только новый dinput8.dll и Eclipse-2-Retail.rar.",
+    "downloadUpdate": "Обновляетесь с 1.0.0? Нужны только новый dinput8.dll и Eclipse.rar из папки New.",
     "whatsNew": "Что нового",
     "dllEarlier": "Прежние DLL:",
     "dllAll": "Все версии",
     "extract": "Распакуйте",
-    "extractBody": "Распакуйте <code>Eclipse-1-Base.zip</code>, а затем <code>Eclipse-2-Retail.rar</code> в то же место, чтобы оба заполнили одну папку <code>Eclipse</code>. Файл .rar открывается в 7-Zip или WinRAR.",
+    "extractBody": "Распакуйте <code>Eclipse.zip</code>, а затем <code>Eclipse.rar</code> в то же место, чтобы оба заполнили одну папку <code>Eclipse</code>. Файл .rar открывается в 7-Zip или WinRAR.",
     "copy": "Скопируйте",
     "copyBody": "Положите <code>dinput8.dll</code> и папку <code>Eclipse</code> рядом с <code>Wow.exe</code>.",
     "play": "Играйте",

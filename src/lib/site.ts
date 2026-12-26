@@ -24,13 +24,13 @@ export const GITHUB_URL = "https://github.com/Kirazul/Eclipse";
 export const WEB_GITHUB_URL = "https://github.com/seolyam/eclipse-web";
 
 // The asset packs share one Google Drive folder, and the link is overridable:
-// Eclipse-1-Base.zip, and Eclipse-2-Retail.rar, new with 1.1.0 (the retail races, Midnight
+// Old/Eclipse.zip, the base, and New/Eclipse.rar, new with 1.1.0 (the retail races, Midnight
 // and The War Within sets and the remaining retail mounts). They share no file, the second
 // needs the first, and both unpack into the same Eclipse folder. dinput8.dll is published on
 // the GitHub releases, one release per DLL version (tag vX.Y.Z, the DLL's own
 // version), and this always downloads the newest one. /dinput8.dll redirects here.
 export const downloadUrl =
-  process.env.NEXT_PUBLIC_DOWNLOAD_URL || "https://drive.google.com/file/d/1UuOb9tl43sohg41_gV2z82WAgIKBLhXF/view?usp=sharing";
+  process.env.NEXT_PUBLIC_DOWNLOAD_URL || "https://drive.google.com/drive/folders/1xRIOqHhmjE8lKE_-vEsBUGtF2OY2x6Oh";
 // The Download panel lists the earlier versions too (src/lib/releases.ts).
 export const dllUrl = `${GITHUB_URL}/releases/latest/download/dinput8.dll`;
 export const releasesUrl = `${GITHUB_URL}/releases`;
