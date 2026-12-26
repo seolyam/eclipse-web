@@ -377,9 +377,9 @@
     "featuresTitle": "Всё в одном оверлее",
     "featuresLead": "Нажмите <kbd>F2</kbd> в игре, чтобы открыть его. Клавишу можно сменить в настройках.",
     "downloadTitle": "Скачать Eclipse",
-    "downloadLead": "Нужны dinput8.dll и пакеты из нашей папки на Google Drive. Базовый пакет Eclipse.zip из папки Old нужен всем. Eclipse.rar из папки New добавляет расы Retail, комплекты Midnight и The War Within и остальные маунты Retail.",
+    "downloadLead": "Впервые ставите Eclipse? Нужны три файла: dinput8.dll и оба пакета из нашей папки на Google Drive. Базовый пакет (Eclipse.zip) содержит основные файлы. Пакет Retail (Eclipse.rar) добавляет расы Retail, комплекты Midnight и The War Within и остальные маунты Retail. Без базового пакета он не работает.",
     "downloadPacks": "Открыть папку с пакетами",
-    "downloadUpdate": "Обновляетесь с 1.0.0? Нужны только новый dinput8.dll и Eclipse.rar из папки New.",
+    "downloadUpdate": "Обновляетесь с 1.0.0? Оставьте свою папку Eclipse. Нужны только новый dinput8.dll и пакет Retail (Eclipse.rar).",
     "whatsNew": "Что нового",
     "dllEarlier": "Прежние DLL:",
     "dllAll": "Все версии",
@@ -520,7 +520,7 @@
     "steps": {
       "files": {
         "title": "Положите файлы рядом с Wow.exe",
-        "body": "Распакуйте оба пакета в одно место, чтобы они заполнили одну папку Eclipse. Скопируйте её и dinput8.dll в папку World of Warcraft 3.3.5a (сборка 12340), рядом с Wow.exe."
+        "body": "Распакуйте оба пакета, Eclipse.zip и Eclipse.rar, в одно место, чтобы они заполнили одну папку Eclipse. Скопируйте её и dinput8.dll в папку World of Warcraft 3.3.5a (сборка 12340), рядом с Wow.exe."
       },
       "start": {
         "title": "Запустите игру и нажмите F2",

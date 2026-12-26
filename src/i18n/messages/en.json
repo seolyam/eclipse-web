@@ -377,9 +377,9 @@
     "featuresTitle": "Everything in one overlay",
     "featuresLead": "Press <kbd>F2</kbd> in game to open it. The key can be changed in Settings.",
     "downloadTitle": "Download Eclipse",
-    "downloadLead": "You need dinput8.dll and the packs from our Google Drive folder. Everyone needs the base pack, Eclipse.zip, in the Old folder. Eclipse.rar, in the New folder, adds the retail races, the Midnight and The War Within sets, and the remaining retail mounts.",
+    "downloadLead": "New to Eclipse? You need three files: dinput8.dll and both packs from our Google Drive folder. The base pack (Eclipse.zip) holds the core files. The retail pack (Eclipse.rar) adds the retail races, the Midnight and The War Within sets, and the remaining retail mounts. It does not work without the base pack.",
     "downloadPacks": "Open the packs folder",
-    "downloadUpdate": "Updating from 1.0.0? You only need the new dinput8.dll and Eclipse.rar from the New folder.",
+    "downloadUpdate": "Updating from 1.0.0? Keep your Eclipse folder. You only need the new dinput8.dll and the retail pack (Eclipse.rar).",
     "whatsNew": "What's new",
     "dllEarlier": "Earlier DLL:",
     "dllAll": "All versions",
@@ -520,7 +520,7 @@
     "steps": {
       "files": {
         "title": "Put the files beside Wow.exe",
-        "body": "Extract both packs to the same place, so they fill one Eclipse folder. Copy that folder and dinput8.dll into your World of Warcraft 3.3.5a folder (build 12340), next to Wow.exe."
+        "body": "Extract both packs, Eclipse.zip and Eclipse.rar, to the same place, so they fill one Eclipse folder. Copy that folder and dinput8.dll into your World of Warcraft 3.3.5a folder (build 12340), next to Wow.exe."
       },
       "start": {
         "title": "Start the game and press F2",

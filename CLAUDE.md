@@ -83,7 +83,7 @@ Use the CLIs: `pnpm exec supabase` and the global `vercel`. Reach for an MCP onl
 
 - **DLL releases:** each DLL is one release on `Kirazul/Eclipse`, its tag `vX.Y.Z` the version the DLL reports (`src/eclipse.rc` and `kBuildText` in `Multi.cpp`), its file named `dinput8.dll`, the Warden build rather than NoWarden, with its SHA-256 in the notes. The Download panel lists them (`src/lib/releases.ts`), `/dinput8.dll` redirects to the newest, and the newest tag is what `/api/game/version` tells the game, so never tag above what the build reports. The DLL itself is never committed here.
 
-- **Asset packs:** one Google Drive folder holds two, linked from the Download panel (`src/lib/site.ts`). `Old/Eclipse.zip` is the base, which everyone needs; `New/Eclipse.rar` (1.1.0) adds `packs/races`, `midnight`, `warwithin` and `retailmounts` and needs the base too. They share no file.
+- **Asset packs:** one Google Drive folder holds two, linked from the Download panel (`src/lib/site.ts`). `Eclipse.zip` is the base, which everyone needs; `Eclipse.rar` (1.1.0) adds `packs/races`, `midnight`, `warwithin` and `retailmounts` and needs the base too. They share no file.
 - **Changelog:** `/changelog` shows Kira's release notes. Add a version to `src/lib/changelog.ts` and its words to both message files.
 
 - **Game sync wire:** `src/lib/game-sync/wire.ts` and the overlay's `SiteSyncCore.h` must change together.
