@@ -213,7 +213,7 @@
       "notYours": "Only the player who posted this look can add its code.",
       "formTitle": "Add this look's code",
       "codeLabel": "Eclipse code",
-      "codeHint": "In the game, press Share on the loadout, then paste what it copied here.",
+      "codeHint": "Paste what Share copied in game. Too long? Send it as a reply to your picture instead.",
       "titleLabel": "Title (optional)",
       "titleHint": "Left empty, the look takes its name from your post or its race.",
       "badCode": "That is not an Eclipse loadout code. Press Share on the loadout in the game, and paste what it copies.",

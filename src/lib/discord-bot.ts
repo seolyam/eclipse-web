@@ -78,8 +78,9 @@ export async function replyTo(channel: string, message: string, body: { content:
 /** Biggest attachment worth fetching: a phone screenshot is a few MB. */
 const MAX_DOWNLOAD = 25 * 1024 * 1024;
 
-/** A file a player attached on Discord, or null when it cannot be fetched or is too big. */
+/** A file a player attached on Discord, or the picture inside a code (a data: address). Null when it cannot be fetched or is too big. */
 export async function download(url: string): Promise<Buffer | null> {
+  if (url.startsWith("data:")) return Buffer.from(url.slice(url.indexOf(",") + 1), "base64");
   const { hostname, protocol } = new URL(url);
   if (protocol !== "https:" || !/(^|\.)(discordapp\.(com|net))$/.test(hostname)) return null;
   const res = await fetch(url);
