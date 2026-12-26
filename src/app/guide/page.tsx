@@ -10,6 +10,7 @@ export function generateMetadata(): Promise<Metadata> {
 }
 
 const STEPS = ["files", "start", "wear", "color", "share"] as const;
+const LINK = ["open", "code", "enter", "done"] as const;
 const TRAVELS = ["slots", "sheathe", "morph", "race", "colours"] as const;
 
 export default function GuidePage() {
@@ -45,6 +46,18 @@ export default function GuidePage() {
         </ul>
         <p className="mt-3 max-w-prose text-sm text-ink-dim">
           {t("notCarried")}
+        </p>
+      </section>
+
+      <section aria-labelledby="link" className="rounded-md border border-line bg-surface p-5">
+        <h2 id="link" className="text-xl">{t("linkTitle")}</h2>
+        <p className="mt-1 max-w-prose text-sm text-ink-dim">{t("linkBody")}</p>
+        <ol className="mt-3 flex list-decimal flex-col gap-1.5 pl-5 text-sm text-ink-dim">
+          {LINK.map((k) => <li key={k}>{t(`link.${k}`)}</li>)}
+        </ol>
+        <p className="mt-3 max-w-prose text-sm text-ink-dim">{t("linkAfter")}</p>
+        <p className="mt-3 text-sm">
+          <Link href="/loadouts" className="text-amber underline underline-offset-2 transition-[color,text-underline-offset] hover:text-ink hover:underline-offset-4">{t("linkOpen")}</Link>
         </p>
       </section>
 

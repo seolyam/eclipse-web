@@ -11,6 +11,11 @@ describe("the guide's help", () => {
     for (const h of HELP) expect(html).toContain(h.question);
   });
 
+  it("shows how to link the game, with the overlay's own button names", () => {
+    expect(html).toContain('id="link"');
+    for (const name of ["Link a game", "Link website", "Wardrobe", "Loadout"]) expect(html).toContain(name);
+  });
+
   it("shows a setting or file name as code, not as backticks", () => {
     expect(html).toContain("<code>WTF/Config.wtf</code>");
     expect(html).not.toContain("`");

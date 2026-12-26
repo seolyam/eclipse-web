@@ -111,7 +111,7 @@
     },
     "missing": {
       "question": "The HD font or some Incarnations are missing",
-      "answer": "Those need the `Eclipse` folder from Eclipse.zip, next to `Wow.exe` as well. `dinput8.dll` runs on its own, but with fewer features."
+      "answer": "Those need the `Eclipse` folder from `Eclipse-1-Base.zip`, next to `Wow.exe` as well. `dinput8.dll` runs on its own, but with fewer features."
     },
     "names": {
       "question": "Pieces show file names instead of their real names",
@@ -377,15 +377,14 @@
     "featuresTitle": "Everything in one overlay",
     "featuresLead": "Press <kbd>F2</kbd> in game to open it. The key can be changed in Settings.",
     "downloadTitle": "Download Eclipse",
-    "downloadLead": "Start with dinput8.dll and Eclipse.zip. Eclipse.rar is new: it adds the retail races, the Midnight and The War Within sets, and the remaining retail mounts, and it needs Eclipse.zip too.",
-    "downloadZip": "Download Eclipse.zip",
-    "downloadRetail": "Download Eclipse.rar",
-    "downloadUpdate": "Updating from 1.0.0? You only need the new dinput8.dll and Eclipse.rar.",
+    "downloadLead": "You need dinput8.dll and the packs from our Google Drive folder. Eclipse-1-Base is for everyone. Eclipse-2-Retail is new: it adds the retail races, the Midnight and The War Within sets, and the remaining retail mounts.",
+    "downloadPacks": "Open the packs folder",
+    "downloadUpdate": "Updating from 1.0.0? You only need the new dinput8.dll and Eclipse-2-Retail.rar.",
     "whatsNew": "What's new",
     "dllEarlier": "Earlier DLL:",
     "dllAll": "All versions",
     "extract": "Extract",
-    "extractBody": "Extract <code>Eclipse.zip</code>, then <code>Eclipse.rar</code> to the same place, so both fill one <code>Eclipse</code> folder. The .rar opens with 7-Zip or WinRAR.",
+    "extractBody": "Extract <code>Eclipse-1-Base.zip</code>, then <code>Eclipse-2-Retail.rar</code> to the same place, so both fill one <code>Eclipse</code> folder. The .rar opens with 7-Zip or WinRAR.",
     "copy": "Copy",
     "copyBody": "Place <code>dinput8.dll</code> and the <code>Eclipse</code> folder next to <code>Wow.exe</code>.",
     "play": "Play",
@@ -517,11 +516,11 @@
   },
   "guide": {
     "title": "Setup",
-    "lead": "About two minutes. There is no installer, and nothing is written to the game's own files.",
+    "lead": "About two minutes once the files are downloaded. There is no installer, and nothing is written to the game's own files.",
     "steps": {
       "files": {
         "title": "Put the files beside Wow.exe",
-        "body": "Copy dinput8.dll and the Eclipse folder into your World of Warcraft 3.3.5a folder (build 12340), next to Wow.exe."
+        "body": "Extract both packs to the same place, so they fill one Eclipse folder. Copy that folder and dinput8.dll into your World of Warcraft 3.3.5a folder (build 12340), next to Wow.exe."
       },
       "start": {
         "title": "Start the game and press F2",
@@ -551,6 +550,16 @@
       "colours": "Your character colours"
     },
     "notCarried": "It carries no position, movement, combat or chat. The switches on that page choose which parts of your look travel.",
+    "linkTitle": "Link your game to the website",
+    "linkBody": "Linking backs up your saved loadouts to your account, brings them back on another PC, and lets you send looks from the Community Gallery into the game. It is optional.",
+    "link": {
+      "open": "In the game, press F2 and open Wardrobe, then Loadout. Press Link website, then Get a code: your browser opens the Loadouts page.",
+      "code": "Sign in with Discord and press Link a game. The page shows a code that works once and lasts ten minutes.",
+      "enter": "Back in the game, type the code and press Link.",
+      "done": "Save a loadout in the game. It appears on the Loadouts page a few seconds later."
+    },
+    "linkAfter": "After that it syncs by itself. To bring a look the other way, press Send to game on it here, then open the Loadout page in Eclipse. Your loadouts stay private until you make one public.",
+    "linkOpen": "Open Loadouts",
     "helpTitle": "If something goes wrong",
     "stuck": "Still stuck? <discord>Ask in the Eclipse Discord</discord>, in the bug reports channel.",
     "removeTitle": "Remove it",
@@ -750,7 +759,7 @@
   },
   "sendToGame": {
     "sent": "Sent as \"{name}\"",
-    "sentHint": "It arrives with your next sync. Press Sync now in Eclipse to get it sooner.",
+    "sentHint": "It arrives with your next sync. Open the Loadout page in Eclipse to get it sooner.",
     "savedToSets": "Saved to your sets as \"{name}\"",
     "linkHint": "Link your game to get it there.",
     "button": "Send to game"
