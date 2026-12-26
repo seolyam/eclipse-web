@@ -13,7 +13,7 @@ import { discordMembers } from "@/lib/discord-invite";
 import { FEATURES } from "@/lib/features";
 import { TALL_MEDIA, TALL_SIZES, WIDE_SIZES, tallArt, wideArt } from "@/lib/hero-art";
 import { dllReleases } from "@/lib/releases";
-import { DISCORD_URL, dllUrl, downloadUrl, releasesUrl } from "@/lib/site";
+import { DISCORD_URL, dllUrl, downloadUrl, releasesUrl, retailPackUrl } from "@/lib/site";
 
 // The official page's sections, word for word: only the links are new. The hero is
 // the exception: Kira took the showcase video out on 2026-11-14 and asked for the
@@ -133,10 +133,16 @@ export function Download() {
               <a className="btn btn--primary" href={downloadUrl} target="_blank" rel="noopener" data-download>
                 <Icon id="i-download" /><span>{t("downloadZip")}</span>
               </a>
+              <a className="btn btn--ghost" href={retailPackUrl} target="_blank" rel="noopener" data-download>
+                <Icon id="i-download" /><span>{t("downloadRetail")}</span>
+              </a>
               <Suspense fallback={<DllLink />}><DllButton /></Suspense>
             </div>
             <p className="fine">
               Google Drive &middot; Windows &middot; World of Warcraft 3.3.5a (12340)
+            </p>
+            <p className="fine">
+              {t("downloadUpdate")}{" "}<Link href="/changelog" prefetch={false}>{t("whatsNew")}</Link>
             </p>
             <Suspense fallback={null}><EarlierDlls /></Suspense>
           </div>

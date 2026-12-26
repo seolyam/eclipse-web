@@ -19,6 +19,10 @@ describe("the Download section's links", () => {
     expect(marked.some((a) => a.includes("dinput8.dll"))).toBe(true);
   });
 
+  it("offers the first pack and the retail pack, since the second needs the first", () => {
+    expect(marked.filter((a) => a.includes("drive.google.com"))).toHaveLength(2);
+  });
+
   it("marks nothing that only scrolls to the section", () => {
     expect(marked.filter((a) => a.includes('href="#'))).toEqual([]);
   });

@@ -21,6 +21,7 @@ export async function SiteFooter() {
           <Link href="/#features">{t("features")}</Link>
           {/* Rarely followed, and on every page: not worth fetching ahead. */}
           <Link href="/guide" prefetch={false}>{t("guide")}</Link>
+          <Link href="/changelog" prefetch={false}>{t("changelog")}</Link>
           <a href={GITHUB_URL} target="_blank" rel="noopener">GitHub</a>
           <a href={DISCORD_URL} target="_blank" rel="noopener">Discord</a>
           <a href={KOFI_URL} target="_blank" rel="noopener">Ko-fi</a>

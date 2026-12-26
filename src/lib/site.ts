@@ -28,6 +28,10 @@ export const WEB_GITHUB_URL = "https://github.com/seolyam/eclipse-web";
 // version), and this always downloads the newest one. /dinput8.dll redirects here.
 export const downloadUrl =
   process.env.NEXT_PUBLIC_DOWNLOAD_URL || "https://drive.google.com/file/d/1UuOb9tl43sohg41_gV2z82WAgIKBLhXF/view?usp=sharing";
+// Eclipse.rar, new with 1.1.0: the retail races, Midnight and The War Within sets and the
+// remaining retail mounts. It shares no file with Eclipse.zip and needs it installed too;
+// both unpack into the same Eclipse folder.
+export const retailPackUrl = "https://drive.google.com/file/d/1g0H9JeZu7R_Xq-Up2FmMUwoG6BzWusHH/view?usp=sharing";
 // The Download panel lists the earlier versions too (src/lib/releases.ts).
 export const dllUrl = `${GITHUB_URL}/releases/latest/download/dinput8.dll`;
 export const releasesUrl = `${GITHUB_URL}/releases`;
