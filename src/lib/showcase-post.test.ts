@@ -3,7 +3,7 @@ import { CODE_MAX } from "@/lib/limits";
 import type { ShowcaseMessage } from "./showcase-post";
 
 vi.mock("server-only", () => ({}));
-const { codeAfter, codeIn, lookWithCode, pictureFor, retitled, said, showcaseLook, titleOf } = await import("./showcase-post");
+const { codeFor, codeIn, lookWithCode, pictureFor, retitled, said, showcaseLook, titleOf } = await import("./showcase-post");
 
 const PLAYER = { id: "354266414397390858", username: "shadow", global_name: "Shadow" };
 const OTHER = { id: "708022303841058907", username: "kira", global_name: null };
@@ -127,12 +127,27 @@ describe("renaming a look the import titled by its race", () => {
   });
 });
 
-describe("a picture's code, given later in the channel", () => {
+describe("a picture's code, given elsewhere in the channel", () => {
   it("is the same player's, for that picture", () => {
     const picture = message({ attachments: [IMAGE] });
     const ask = message({ author: OTHER, content: "code?" });
     const code = message({ content: "ECA1:abc" });
-    expect(codeAfter(picture, [ask, code])).toBe(code);
+    expect(codeFor(picture, [picture, ask, code])).toBe(code);
+  });
+
+  it("is the one its player sent just before it, unless they gave one after", () => {
+    const ahead = message({ content: "ECA1:abc", timestamp: "2026-11-10T11:58:00.000Z" });
+    const picture = message({ attachments: [IMAGE] });
+    expect(codeFor(picture, [ahead, picture])).toBe(ahead);
+    const answer = message({ content: "ECA1:def", timestamp: "2026-11-10T12:05:00.000Z" });
+    expect(codeFor(picture, [ahead, picture, answer])).toBe(answer);
+  });
+
+  it("is not an earlier code of another picture, or one sent long before", () => {
+    const old = message({ content: "ECA1:abc", timestamp: "2026-11-10T11:30:00.000Z" });
+    const withOwn = message({ content: "ECA1:def", attachments: [IMAGE], timestamp: "2026-11-10T11:59:00.000Z" });
+    const picture = message({ attachments: [IMAGE] });
+    expect(codeFor(picture, [old, withOwn, picture])).toBeNull();
   });
 
   it("is not someone else's code, or the code of a newer picture", () => {
@@ -140,7 +155,7 @@ describe("a picture's code, given later in the channel", () => {
     const theirs = message({ author: OTHER, content: "ECA1:abc" });
     const newer = message({ attachments: [IMAGE], timestamp: "2026-11-10T12:10:00.000Z" });
     const forNewer = message({ content: "ECA1:abc", timestamp: "2026-11-10T12:11:00.000Z" });
-    expect(codeAfter(picture, [theirs, newer, forNewer])).toBeNull();
+    expect(codeFor(picture, [picture, theirs, newer, forNewer])).toBeNull();
   });
 });
 

@@ -28,6 +28,7 @@ vi.mock("@/lib/data/admin", () => ({
   },
 }));
 
+let earlier: ShowcaseMessage[] = [];
 let later: ShowcaseMessage[] = [];
 let current: ShowcaseMessage | null = null;
 let canPost = true;
@@ -35,7 +36,7 @@ const posted: { channel: string; message: string; body: { content: string; compo
 vi.mock("@/lib/discord-bot", () => ({
   botConfigured: () => configured,
   messagesAfter: async () => later,
-  messagesBefore: async () => [],
+  messagesBefore: async () => earlier,
   messageOf: async () => current,
   replyTo: async (channel: string, message: string, body: { content: string; components: unknown[] }) => {
     if (canPost) posted.push({ channel, message, body });
@@ -105,6 +106,7 @@ beforeEach(() => {
   alreadyLook = null;
   turn = "ok";
   racedTo = null;
+  earlier = [];
   later = [];
   current = post();
   canPost = true;
@@ -128,6 +130,10 @@ describe("Ask for the code", () => {
     expect((await askForCode(ask(post({ content: CODE })))).content).toContain(`/channels/${GUILD}/${SHOWCASE_CHANNEL}/${POST}`);
     later = [post({ id: "1400000000000000011", content: CODE, attachments: [], timestamp: "2026-11-10T12:05:00.000Z" })];
     expect((await askForCode(ask())).content).toContain("/1400000000000000011");
+    later = [];
+    earlier = [post({ id: "1400000000000000008", content: CODE, attachments: [], timestamp: "2026-11-10T11:59:00.000Z" })];
+    expect((await askForCode(ask())).content).toContain("/1400000000000000008");
+    earlier = [];
     later = [];
     alreadyLook = "11111111-1111-4111-8111-111111111111";
     expect((await askForCode(ask())).content).toContain(`${siteUrl}/community-gallery/${alreadyLook}`);

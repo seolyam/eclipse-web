@@ -6,7 +6,7 @@ import { RACE_LABEL } from "@/lib/domain";
 import type { ShowcaseMessage } from "./showcase-post";
 
 vi.mock("server-only", () => ({}));
-const { codeAfter, codeIn, lookWithCode, pictureFor, said, showcaseLook } = await import("./showcase-post");
+const { codeFor, codeIn, lookWithCode, pictureFor, said, showcaseLook } = await import("./showcase-post");
 
 const IMAGE = { url: "https://files.example/a.png", content_type: "image/png" };
 const at = (minutes: number) => new Date(Date.UTC(2026, 10, 10) + minutes * 60_000).toISOString();
@@ -90,8 +90,10 @@ describe("the look a post makes", () => {
             expect(picture.attachments).not.toHaveLength(0);
           }
         }
-        const later = codeAfter(messages[0], messages.slice(1));
-        if (later) expect(later.author.id).toBe(messages[0].author.id);
+        for (const m of messages) {
+          const code = codeFor(m, messages);
+          if (code) expect(code.author.id).toBe(m.author.id);
+        }
       }),
       { numRuns: 500 },
     );
