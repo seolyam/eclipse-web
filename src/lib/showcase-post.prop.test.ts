@@ -78,15 +78,17 @@ describe("the look a post makes", () => {
     expect(made).toMatchObject({ ok: true, look: { race: null, title: "Transmog" } });
   });
 
-  it("shows only a picture of its own player's, from the code's own thread or the hour before", async () => {
+  it("shows only a picture of its own player's, from the code's own thread, the hour before or just after", async () => {
     await fc.assert(
       fc.property(channel, (messages) => {
         const byId = new Map(messages.map((m) => [m.id, m]));
         for (const [i, m] of messages.entries()) {
-          const picture = pictureFor(m, byId, messages.slice(0, i + 1));
-          if (!picture) continue;
-          expect(picture.author.id).toBe(m.author.id);
-          expect(picture.attachments).not.toHaveLength(0);
+          for (const seen of [messages.slice(0, i + 1), messages]) {
+            const picture = pictureFor(m, byId, seen);
+            if (!picture) continue;
+            expect(picture.author.id).toBe(m.author.id);
+            expect(picture.attachments).not.toHaveLength(0);
+          }
         }
         const later = codeAfter(messages[0], messages.slice(1));
         if (later) expect(later.author.id).toBe(messages[0].author.id);

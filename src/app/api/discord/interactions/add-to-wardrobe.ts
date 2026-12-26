@@ -1,6 +1,6 @@
 import "server-only";
 import { adminConfigured, lookOfMessage } from "@/lib/data/admin";
-import { botConfigured, messagesBefore } from "@/lib/discord-bot";
+import { botConfigured, messagesAfter, messagesBefore } from "@/lib/discord-bot";
 import { SHOWCASE_CHANNEL, codeIn, images, showcaseLook } from "@/lib/showcase-post";
 import { siteUrl } from "@/lib/site";
 import { say, type Interaction, type Reply } from "./reply";
@@ -29,8 +29,10 @@ export async function addToWardrobe(interaction: Interaction, t: T = translator(
   const existing = await lookOfMessage(target.id);
   if (existing) return already(existing);
 
-  // The picture may be an earlier post the code answers, so read what came before.
-  const history = images(target).length ? [] : await messagesBefore(SHOWCASE_CHANNEL, target.id);
+  // The picture may be an earlier post the code answers, or one sent just after it, so read both sides.
+  const history = images(target).length ? [] : (await Promise.all([
+    messagesBefore(SHOWCASE_CHANNEL, target.id), messagesAfter(SHOWCASE_CHANNEL, target.id),
+  ])).flat();
   const made = showcaseLook(target, new Map([...history, target].map((m) => [m.id, m])), history);
   if (!made.ok) return say(t("bot.add.cannot", { reason: made.reason }));
 

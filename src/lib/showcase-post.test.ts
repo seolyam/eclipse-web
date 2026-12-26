@@ -53,6 +53,36 @@ describe("a showcase post's picture", () => {
     expect(pick(code, [theirs, others])).toBe(theirs);
   });
 
+  it("is the player's next picture when they sent the code first", () => {
+    const code = message({ content: "ECA1:abc" });
+    const others = message({ author: OTHER, attachments: [IMAGE], timestamp: "2026-11-10T12:01:00.000Z" });
+    const next = message({ attachments: [IMAGE], timestamp: "2026-11-10T12:06:00.000Z" });
+    const newer = message({ attachments: [IMAGE], timestamp: "2026-11-10T12:08:00.000Z" });
+    expect(pick(code, [others, next, newer])).toBe(next);
+  });
+
+  it("is a picture from before the code rather than one after it", () => {
+    const before = message({ attachments: [IMAGE], timestamp: "2026-11-10T11:30:00.000Z" });
+    const after = message({ attachments: [IMAGE], timestamp: "2026-11-10T12:01:00.000Z" });
+    expect(pick(message({ content: "ECA1:abc" }), [before, after])).toBe(before);
+  });
+
+  it("is not a later picture that belongs to something else", () => {
+    const code = message({ content: "ECA1:abc" });
+    const late = message({ attachments: [IMAGE], timestamp: "2026-11-10T12:11:00.000Z" });
+    expect(pick(code, [late])).toBeNull();
+    // Another code of theirs, with its own picture or sent before the picture, takes it.
+    const withCode = message({ content: "ECA1:def", attachments: [IMAGE], timestamp: "2026-11-10T12:01:00.000Z" });
+    expect(pick(code, [withCode])).toBeNull();
+    const second = message({ content: "ECA1:def", timestamp: "2026-11-10T12:01:00.000Z" });
+    const picture = message({ attachments: [IMAGE], timestamp: "2026-11-10T12:02:00.000Z" });
+    expect(pick(code, [second, picture])).toBeNull();
+    expect(pick(second, [code, picture])).toBe(picture);
+    // A code that answers someone is for what was already there.
+    const ask = message({ author: OTHER, content: "code?" });
+    expect(pick(message({ content: "ECA1:abc", message_reference: { message_id: ask.id } }), [ask, picture])).toBeNull();
+  });
+
   it("is nothing when the player shared no picture of their own", () => {
     const old = message({ attachments: [IMAGE], timestamp: "2026-11-10T09:00:00.000Z" });
     const others = message({ author: OTHER, attachments: [IMAGE] });

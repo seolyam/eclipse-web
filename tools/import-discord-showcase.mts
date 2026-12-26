@@ -8,7 +8,7 @@
  *
  * A look is a message holding an ECA1: code plus its screenshots: the message's own
  * images, or else the player's own picture that the code answers, reached through the
- * replies ("code?" -> picture). A code with no picture of its own is left out: the site
+ * replies ("code?" -> picture) or posted within minutes of it. A code with no picture of its own is left out: the site
  * shows only what was recorded. Each message is imported once, so a rerun adds only
  * what is new. Needs DISCORD_BOT_TOKEN in .env.local, with Message Content Intent on,
  * and a logged-in, linked Supabase CLI: writes go through it, as the database's owner.

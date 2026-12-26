@@ -26,10 +26,12 @@ vi.mock("@/lib/data/admin", () => ({
 }));
 
 let history: ShowcaseMessage[] = [];
+let later: ShowcaseMessage[] = [];
 let readable = true;
 vi.mock("@/lib/discord-bot", () => ({
   botConfigured: () => configured,
   messagesBefore: async () => history,
+  messagesAfter: async () => later,
   download: async () => (readable ? Buffer.from("png") : null),
 }));
 vi.mock("@/lib/data/compress", () => ({
@@ -74,6 +76,7 @@ beforeEach(() => {
   alreadyLook = null;
   racedTo = null;
   history = [];
+  later = [];
   readable = true;
   for (const list of [stored, removed, imported, announced]) list.length = 0;
 });
@@ -119,6 +122,12 @@ describe("Add to Community Gallery", () => {
   it("finds the player's picture the code was asked for", async () => {
     const picture = post({ id: "1400000000000000001", content: "Frost knight", timestamp: "2026-11-10T11:50:00.000Z" });
     history = [picture];
+    await addToWardrobe(click(post({ content: CODE, attachments: [] })));
+    expect(imported[0].title).toBe("Frost knight");
+  });
+
+  it("finds the picture the player sent just after the code", async () => {
+    later = [post({ id: "1400000000000000010", content: "Frost knight", timestamp: "2026-11-10T12:01:00.000Z" })];
     await addToWardrobe(click(post({ content: CODE, attachments: [] })));
     expect(imported[0].title).toBe("Frost knight");
   });
