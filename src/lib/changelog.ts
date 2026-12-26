@@ -4,6 +4,11 @@
 
 export const CHANGELOG = [
   {
+    version: "2.0.0",
+    key: "v200",
+    sections: [["stability", 4], ["helms", 1], ["studio", 2]],
+  },
+  {
     version: "1.1.0",
     key: "v110",
     sections: [["general", 3], ["ui", 7], ["studio", 4], ["combat", 3], ["races", 3], ["content", 3]],
