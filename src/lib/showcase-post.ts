@@ -75,12 +75,15 @@ export function said(m: ShowcaseMessage): string {
     .trim();
 }
 
-const HOUR = 60 * 60 * 1000;
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
 
 /**
  * The code's own pictures, or the player's picture the code was asked for: through the
  * replies, or when someone asked without replying, the player's last picture in the
- * hour before the code.
+ * hour before the code. With none of those, a code that answers nobody may have been sent
+ * ahead of its picture: that is the player's next post with a picture or a code, within ten
+ * minutes, unless it holds a code, which means the picture is that one's.
  */
 export function pictureFor(code: ShowcaseMessage, byId: Map<string, ShowcaseMessage>, messages: ShowcaseMessage[]): ShowcaseMessage | null {
   if (images(code).length) return code;
@@ -91,9 +94,15 @@ export function pictureFor(code: ShowcaseMessage, byId: Map<string, ShowcaseMess
     ref = m.message_reference?.message_id;
   }
   const at = Date.parse(code.timestamp);
-  return messages.findLast((m) =>
+  const before = messages.findLast((m) =>
     m.author.id === code.author.id && images(m).length > 0 && Date.parse(m.timestamp) <= at && at - Date.parse(m.timestamp) < HOUR,
-  ) ?? null;
+  );
+  if (before || code.message_reference?.message_id) return before ?? null;
+  const next = messages.find((m) =>
+    m.author.id === code.author.id && Date.parse(m.timestamp) > at && Date.parse(m.timestamp) - at < 10 * MINUTE
+    && (images(m).length > 0 || codeIn(m.content) !== null),
+  );
+  return next && codeIn(next.content) === null ? next : null;
 }
 
 /** What a look was titled before pieceTitle: still the title when its pieces share no name. */
