@@ -377,14 +377,14 @@
     "featuresTitle": "Everything in one overlay",
     "featuresLead": "Press <kbd>F2</kbd> in game to open it. The key can be changed in Settings.",
     "downloadTitle": "Download Eclipse",
-    "downloadLead": "New to Eclipse? You need three files: dinput8.dll and both packs from our Google Drive folder. The base pack (Eclipse.zip) holds the core files. The retail pack (Eclipse.rar) adds the retail races, the Midnight and The War Within sets, and the remaining retail mounts. It does not work without the base pack.",
+    "downloadLead": "New to Eclipse? You need dinput8.dll and the asset packs from our Google Drive folder. Eclipse.zip has everything in one file. If you prefer two smaller downloads, open the Split Archive folder and get both the base pack (1 - Base.zip) and the retail pack (2 - New.rar).",
     "downloadPacks": "Open the packs folder",
-    "downloadUpdate": "Updating from 1.0.0? Keep your Eclipse folder. You only need the new dinput8.dll and the retail pack (Eclipse.rar).",
+    "downloadUpdate": "Updating from 1.1.0? Keep your Eclipse folder. You only need the new dinput8.dll. From 1.0.0, get the retail pack (2 - New.rar) from the Split Archive folder too.",
     "whatsNew": "What's new",
     "dllEarlier": "Earlier DLL:",
     "dllAll": "All versions",
     "extract": "Extract",
-    "extractBody": "Extract <code>Eclipse.zip</code>, then <code>Eclipse.rar</code> to the same place, so both fill one <code>Eclipse</code> folder. The .rar opens with 7-Zip or WinRAR.",
+    "extractBody": "Extract <code>Eclipse.zip</code>. If you took the split archive, extract both files to the same place, so they fill one <code>Eclipse</code> folder. The .rar opens with 7-Zip or WinRAR.",
     "copy": "Copy",
     "copyBody": "Place <code>dinput8.dll</code> and the <code>Eclipse</code> folder next to <code>Wow.exe</code>.",
     "play": "Play",
@@ -520,7 +520,7 @@
     "steps": {
       "files": {
         "title": "Put the files beside Wow.exe",
-        "body": "Extract both packs, Eclipse.zip and Eclipse.rar, to the same place, so they fill one Eclipse folder. Copy that folder and dinput8.dll into your World of Warcraft 3.3.5a folder (build 12340), next to Wow.exe."
+        "body": "Extract Eclipse.zip, or both files of the split archive to the same place, so you have one Eclipse folder. Copy that folder and dinput8.dll into your World of Warcraft 3.3.5a folder (build 12340), next to Wow.exe."
       },
       "start": {
         "title": "Start the game and press F2",
@@ -570,6 +570,30 @@
     "title": "Changelog",
     "lead": "What changed in each version of the Eclipse overlay. The newest is on the <download>download page</download>.",
     "releases": {
+      "v200": {
+        "stability": {
+          "title": "Stability",
+          "points": {
+            "p1": "Fixed the ERROR #121 crash on game folders that mix English versions.",
+            "p2": "The character selection screen is safer when you switch characters or realms.",
+            "p3": "Multiplayer moves to the right room when you change realms.",
+            "p4": "The overlay recovers more safely after the game is minimised or its display settings change."
+          }
+        },
+        "helms": {
+          "title": "Helms",
+          "points": {
+            "p1": "Classic 3.3.5 helms now sit at the right height on Retail races."
+          }
+        },
+        "studio": {
+          "title": "Eclipse Studio",
+          "points": {
+            "p1": "If a custom item or mount can't be saved, Studio says so and keeps your edits.",
+            "p2": "A Studio library that can't be read is kept instead of being replaced."
+          }
+        }
+      },
       "v110": {
         "general": {
           "title": "General improvements",
