@@ -15,7 +15,7 @@ import { pieceTitle } from "@/lib/look-title";
 export const SHOWCASE_CHANNEL = "1554574140634046586";
 export const MAX_SCREENSHOTS = 6;
 
-export interface ShowcaseAttachment { url: string; content_type?: string }
+export interface ShowcaseAttachment { url: string; content_type?: string; size?: number }
 export interface ShowcaseMessage {
   id: string;
   channel_id?: string;
@@ -24,6 +24,8 @@ export interface ShowcaseMessage {
   author: { id: string; username: string; global_name: string | null; bot?: boolean };
   attachments: ShowcaseAttachment[];
   message_reference?: { message_id?: string };
+  /** The picture inside its code, as a data: address, when the code came in a text file (pasted-code.ts). */
+  carried?: string;
 }
 
 /** A code's text is whole lines, so one that ends inside a line, or holds bytes no line has, is not the code yet. */
@@ -141,7 +143,7 @@ export interface ShowcaseLook {
   race: string | null;
   tags: string[];
   createdAt: string;
-  /** The Discord addresses of its screenshots, to download. */
+  /** Where its screenshots are, to download: Discord addresses, or the data: address of the one inside its code. */
   pictures: string[];
 }
 
@@ -201,6 +203,17 @@ export function lookWithCode(
   };
 }
 
+/**
+ * The message whose pictures a code's look shows. The picture inside the code is certainly of
+ * that look, so it comes before a post that is only near the code, but after screenshots the
+ * player attached or answered with the code.
+ */
+function shownFor(m: ShowcaseMessage, byId: Map<string, ShowcaseMessage>, messages: ShowcaseMessage[]): ShowcaseMessage | null {
+  const inside = m.carried ? { ...m, attachments: [{ url: m.carried, content_type: "image/jpeg" }] } : null;
+  const near = pictureFor(m, byId, messages);
+  return images(m).length || m.message_reference?.message_id ? near ?? inside : inside ?? near;
+}
+
 /** The look a code message makes, or why it makes none. */
 export function showcaseLook(
   m: ShowcaseMessage, byId: Map<string, ShowcaseMessage>, messages: ShowcaseMessage[],
@@ -210,9 +223,9 @@ export function showcaseLook(
   if (code.length > CODE_MAX) return { ok: false, reason: `its code is longer than ${CODE_MAX} characters` };
   const decoded = decodeOutfit(code);
   if (!decoded.ok) return { ok: false, reason: `the code does not decode (${decoded.error})` };
-  const picture = pictureFor(m, byId, messages);
+  const picture = shownFor(m, byId, messages);
   if (!picture) return { ok: false, reason: "it has no screenshot of the player's own" };
-  const caption = cutTo([said(picture), picture === m ? "" : said(m)].filter(Boolean).join("\n"), DESCRIPTION_MAX).trim();
+  const caption = cutTo([said(picture), picture.id === m.id ? "" : said(m)].filter(Boolean).join("\n"), DESCRIPTION_MAX).trim();
   return {
     ok: true,
     look: lookOf({ messageId: m.id, player: m.author, picture, code, outfit: decoded.outfit, caption, createdAt: picture.timestamp }),

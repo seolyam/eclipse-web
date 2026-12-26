@@ -28,11 +28,14 @@ vi.mock("@/lib/data/admin", () => ({
 let history: ShowcaseMessage[] = [];
 let later: ShowcaseMessage[] = [];
 let readable = true;
+const downloaded: string[] = [];
+// Eclipse 2.0.0's Share: the code and its picture, too long for a message.
+const V2 = `ECA1:c2xvdCAxNSA0MjAK~P1:${Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(3000)]).toString("base64")}`;
 vi.mock("@/lib/discord-bot", () => ({
   botConfigured: () => configured,
   messagesBefore: async () => history,
   messagesAfter: async () => later,
-  download: async () => (readable ? Buffer.from("png") : null),
+  download: async (url: string) => (downloaded.push(url), url.endsWith("message.txt") ? Buffer.from(V2) : readable ? Buffer.from("png") : null),
 }));
 vi.mock("@/lib/data/compress", () => ({
   compressScreenshot: async () => ({ full: Buffer.from("full"), thumb: Buffer.from("thumb"), small: Buffer.from("small") }),
@@ -78,7 +81,7 @@ beforeEach(() => {
   history = [];
   later = [];
   readable = true;
-  for (const list of [stored, removed, imported, announced]) list.length = 0;
+  for (const list of [stored, removed, imported, announced, downloaded]) list.length = 0;
 });
 
 describe("Add to Community Gallery", () => {
@@ -97,6 +100,21 @@ describe("Add to Community Gallery", () => {
     expect(announced).toEqual([look.id]);
     expect(reply.flags).toBe(64);
     expect(reply.content).toContain(`${siteUrl}/community-gallery/${look.id}`);
+  });
+
+  it("adds a code that Discord sent as a text file, with the picture inside it", async () => {
+    const file = { url: "https://cdn.discordapp.com/attachments/1/2/message.txt", content_type: "text/plain; charset=utf-8", size: V2.length };
+    const reply = await addToWardrobe(click(post({ content: "", attachments: [file] })));
+    expect(imported).toHaveLength(1);
+    expect(imported[0].gallery).toHaveLength(1);
+    expect(downloaded.at(-1)).toMatch(/^data:image\/jpeg;base64,/);
+    expect(reply.content).toContain(`/community-gallery/${imported[0].id}`);
+  });
+
+  it("opens nothing for someone who may not add the post", async () => {
+    const file = { url: "https://cdn.discordapp.com/attachments/1/2/message.txt", content_type: "text/plain" };
+    await addToWardrobe(click(post({ content: "", attachments: [file] }), STRANGER));
+    expect(downloaded).toEqual([]);
   });
 
   it("lets a moderator add someone else's post", async () => {

@@ -412,6 +412,17 @@ describe("a message's right-click menu", () => {
     expect(reply.content).toMatch(/no eclipse code/i);
   });
 
+  it("decodes a code too long for a message, from the text file Discord sent instead", async () => {
+    const click = rightClick("Decode Eclipse code", "");
+    Object.assign(Object.values(click.data.resolved.messages)[0], {
+      attachments: [{ url: "https://cdn.discordapp.com/attachments/1/2/message.txt", content_type: "text/plain; charset=utf-8", size: 60_000 }],
+    });
+    vi.stubGlobal("fetch", async () => new Response(`${code}~P1:${"A".repeat(60_000)}`));
+    const reply = await answered(click);
+    expect(reply.flags).toBe(64);
+    expect(JSON.stringify(reply.embeds)).toContain("Simple Spear");
+  });
+
   it("keeps a slow answer private while it thinks", async () => {
     slowMs = 120;
     const res = await send(rightClick("Add to Community Gallery", code));

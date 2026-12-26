@@ -3,7 +3,8 @@ import { repository } from "@/lib/data";
 import type { OutfitPost, SearchEntry } from "@/lib/data/types";
 import { AMBER, NO_MENTIONS, codeBlock, plain } from "@/lib/discord";
 import { HELP_IDS } from "@/lib/help";
-import { codeIn } from "@/lib/showcase-post";
+import { mayHoldPaste, withPaste } from "@/lib/pasted-code";
+import { codeIn, type ShowcaseMessage } from "@/lib/showcase-post";
 import { siteUrl } from "@/lib/site";
 import { addToWardrobe } from "./add-to-wardrobe";
 import { askForCode } from "./ask-code";
@@ -115,7 +116,13 @@ const SEARCH = ["gallery", "wardrobe"];
 /** A right-click answers the asker alone, so it never fills a channel. */
 export const isQuiet = (data: CommandData) => data.type === MESSAGE_COMMAND;
 
-/** Answers that need no database, sent straight back. Null when the command needs one. */
+/** "Decode Eclipse code": the code a message shows. */
+function decodeMessage(message: ShowcaseMessage | undefined, t: T): Reply {
+  const code = codeIn(message?.content ?? "");
+  return code ? decodeReply(code, { quiet: true, t }) : say(t("bot.decode.noCode"));
+}
+
+/** Answers that need no database or download, sent straight back. Null when the command needs one. */
 export function quickReply(interaction: Interaction): Reply | null {
   const data = interaction.data;
   const t = translator(interaction.locale);
@@ -125,8 +132,8 @@ export function quickReply(interaction: Interaction): Reply | null {
   if (data.name === "item") return itemAnswer(option(data, "name"), t);
   if (data.name === "help") return helpReply(t);
   if (data.name === DECODE_MESSAGE) {
-    const code = codeIn(target(data)?.content ?? "");
-    return code ? decodeReply(code, { quiet: true, t }) : say(t("bot.decode.noCode"));
+    const message = target(data);
+    return message && mayHoldPaste(message) ? null : decodeMessage(message, t);
   }
   if (!["look", ...SEARCH, ...ADD_TO_GALLERY, ASK_FOR_CODE].includes(data.name)) return say(t("bot.gone"));
   return null;
@@ -136,6 +143,8 @@ export function quickReply(interaction: Interaction): Reply | null {
 export async function answer(interaction: Interaction): Promise<Reply> {
   const data = interaction.data!;
   const t = translator(interaction.locale);
+  const message = target(data);
+  if (data.name === DECODE_MESSAGE) return decodeMessage(message && (await withPaste(message)), t);
   if (ADD_TO_GALLERY.includes(data.name)) return addToWardrobe(interaction, t);
   if (data.name === ASK_FOR_CODE) return askForCode(interaction, t);
   if (SEARCH.includes(data.name)) return searchReply(option(data, "search"), t);

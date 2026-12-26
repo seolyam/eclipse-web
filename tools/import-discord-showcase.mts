@@ -6,7 +6,7 @@
  *   pnpm dlx tsx@4.23.15 --conditions=react-server tools/import-discord-showcase.mts          # dry run
  *   pnpm dlx tsx@4.23.15 --conditions=react-server tools/import-discord-showcase.mts --apply  # write
  *
- * A look is a message holding an ECA1: code plus its screenshots: the message's own
+ * A look is a message holding an ECA1: code (in it, or in a text file) plus its screenshots: the message's own
  * images, or else the player's own picture that the code answers, reached through the
  * replies ("code?" -> picture) or posted within minutes of it. A code with no picture of its own is left out: the site
  * shows only what was recorded. Each message is imported once, so a rerun adds only
@@ -18,6 +18,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { compressScreenshot } from "@/lib/data/compress";
+import { withPaste } from "@/lib/pasted-code";
 import { SCREENSHOT_BUCKET, smallOf, thumbOf } from "@/lib/screenshots";
 import { SHOWCASE_CHANNEL, codeIn, showcaseLook, type ShowcaseLook, type ShowcaseMessage } from "@/lib/showcase-post";
 
@@ -66,7 +67,8 @@ function query<T>(text: string): T[] {
   return JSON.parse(out.slice(out.indexOf("{"), out.lastIndexOf("}") + 1)).rows as T[];
 }
 
-const messages = await history(SHOWCASE_CHANNEL);
+// A code from Eclipse 2.0.0 on is too long for a message, so Discord sends it as a text file.
+const messages = await Promise.all((await history(SHOWCASE_CHANNEL)).map(withPaste));
 const byId = new Map(messages.map((m) => [m.id, m]));
 const done = new Set(query<{ message_id: string }>("select message_id from public.discord_looks").map((r) => r.message_id));
 // One public look per code (20261115090000_one_public_look_per_code): a code already in

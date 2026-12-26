@@ -42,7 +42,7 @@ vi.mock("@/lib/discord-bot", () => ({
     if (canPost) posted.push({ channel, message, body });
     return canPost;
   },
-  download: async () => Buffer.from("png"),
+  download: async (url: string) => Buffer.from(url.endsWith("message.txt") ? `${CODE}~P1:AAAA` : "png"),
 }));
 vi.mock("@/lib/data/compress", () => ({
   compressScreenshot: async () => ({ full: Buffer.from("full"), thumb: Buffer.from("thumb"), small: Buffer.from("small") }),
@@ -134,6 +134,10 @@ describe("Ask for the code", () => {
     earlier = [post({ id: "1400000000000000008", content: CODE, attachments: [], timestamp: "2026-11-10T11:59:00.000Z" })];
     expect((await askForCode(ask())).content).toContain("/1400000000000000008");
     earlier = [];
+    // Eclipse 2.0.0's codes are too long for a message: Discord sends them as a text file.
+    const file = { url: "https://cdn.discordapp.com/attachments/1/2/message.txt", content_type: "text/plain; charset=utf-8" };
+    later = [post({ id: "1400000000000000012", content: "", attachments: [file], timestamp: "2026-11-10T12:05:00.000Z" })];
+    expect((await askForCode(ask())).content).toContain("/1400000000000000012");
     later = [];
     alreadyLook = "11111111-1111-4111-8111-111111111111";
     expect((await askForCode(ask())).content).toContain(`${siteUrl}/community-gallery/${alreadyLook}`);
