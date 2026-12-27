@@ -1,4 +1,5 @@
 import { after } from "next/server";
+import { DISCORD_TIMEOUT_MS, retryAfter } from "@/lib/discord";
 import { codeForm, isCodeForm, opensCodeForm, saveCode } from "./ask-code";
 import { EPHEMERAL, answer, isQuiet, quickReply, suggest, timing, type Interaction, type Reply } from "./commands";
 import { isLookButton, lookButton } from "./look-buttons";
@@ -23,28 +24,38 @@ const DEFERRED_UPDATE = 6;
 const CHOICES = 8;
 
 const EDIT_TRIES = 4;
+/** The longest wait between tries, whatever Discord asks: the answer is only good for minutes. */
+const MAX_WAIT_MS = 10_000;
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
- * Edits the "thinking" message into the answer. Flags cannot change on an edit. An edit
- * can reach Discord before the thinking message exists, which it calls an unknown
- * webhook (404), so a 404 is tried again a few times.
+ * Sends a late answer through the interaction's own webhook. It is all the asker will see, so
+ * a rate limit, an outage or a dropped connection is tried again a few times. So is a 404 when
+ * asked to: the "thinking" message may not exist yet, which Discord calls an unknown webhook.
  */
+async function deliver(interaction: Interaction, method: "PATCH" | "POST", path: string, message: Reply, again404: boolean) {
+  for (let attempt = 1; ; attempt++) {
+    const res = await fetch(`https://discord.com/api/v10/webhooks/${interaction.application_id}/${interaction.token}${path}`, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(message),
+      signal: AbortSignal.timeout(DISCORD_TIMEOUT_MS),
+    }).catch(() => null);
+    if (res?.ok) return;
+    const waitMs = again404 && res?.status === 404 ? timing.retryMs * attempt : await retryAfter(res, attempt);
+    if (waitMs === null || attempt >= EDIT_TRIES) {
+      console.error("Discord refused a late answer:", res?.status ?? "no answer", (await res?.text().catch(() => "")) ?? "");
+      return;
+    }
+    await sleep(Math.min(waitMs, MAX_WAIT_MS));
+  }
+}
+
+/** Edits the "thinking" message into the answer. Flags cannot change on an edit. */
 async function finish(interaction: Interaction, reply: Reply) {
   const message: Reply = { ...reply };
   delete message.flags;
-  for (let attempt = 1; ; attempt++) {
-    const res = await fetch(
-      `https://discord.com/api/v10/webhooks/${interaction.application_id}/${interaction.token}/messages/@original`,
-      { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(message) },
-    );
-    if (res.ok) return;
-    if (res.status !== 404 || attempt >= EDIT_TRIES) {
-      console.error("Discord refused a command answer:", res.status, await res.text());
-      return;
-    }
-    await sleep(timing.retryMs * attempt);
-  }
+  await deliver(interaction, "PATCH", "/messages/@original", message, true);
 }
 
 /** The answer when something broke, in the asker's language and for them alone. */
@@ -52,14 +63,8 @@ const failed = (interaction: Interaction): Reply =>
   ({ content: translator(interaction.locale)("bot.failed"), flags: EPHEMERAL, allowed_mentions: { parse: [] } });
 
 /** A private message after the fact, for a slow click whose answer is not a change to its message. */
-async function followUp(interaction: Interaction, reply: Reply) {
-  const res = await fetch(`https://discord.com/api/v10/webhooks/${interaction.application_id}/${interaction.token}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ ...reply, flags: EPHEMERAL }),
-  });
-  if (!res.ok) console.error("Discord refused a click's answer:", res.status, await res.text());
-}
+const followUp = (interaction: Interaction, reply: Reply) =>
+  deliver(interaction, "POST", "", { ...reply, flags: EPHEMERAL }, false);
 
 /** A clicked button, or a form it opened. Same three seconds, same "thinking" when slower. */
 async function click(interaction: Interaction): Promise<Response> {

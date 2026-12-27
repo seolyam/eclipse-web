@@ -1,6 +1,6 @@
 import "server-only";
 import { adminConfigured, discordIdOfLook, roleLeaving, roleLeft, swapRoleHolder } from "@/lib/data/admin";
-import { botConfigured, setRole } from "@/lib/discord-bot";
+import { bot, botConfigured, setRole } from "@/lib/discord-bot";
 
 // The community server's one earned role, Look of the Week: the player behind this week's
 // winner, one person at a time. It needs its role id set, the server's id and the bot's
@@ -28,4 +28,25 @@ export async function crownLookOfTheWeek(look: string | null) {
     if (gone) await roleLeft("look_of_the_week", member);
   }
   if (winner) await setRole(guild(), winner, weekRole(), true, "Made the Eclipse Look of the Week");
+}
+
+const MANAGE_ROLES = BigInt(1 << 28);
+const ADMINISTRATOR = BigInt(1 << 3);
+interface Role { id: string; position: number; permissions: string; tags?: { bot_id?: string } }
+
+/**
+ * Why the bot could not hand out the weekly role, or null when it could, or when Discord gave
+ * no answer to go by. A bot may only hand out roles below its own, and only with Manage Roles.
+ * This only reads, for the daily check (src/lib/discord-check.ts).
+ */
+export async function weekRoleProblem(app: string): Promise<string | null> {
+  if (!weekRole() || !guild() || !botConfigured()) return null;
+  const res = await bot(`/guilds/${guild()}/roles`).catch(() => null);
+  const roles = res?.ok ? ((await res.json().catch(() => null)) as Role[] | null) : null;
+  if (!Array.isArray(roles)) return null;
+  const role = roles.find((r) => r.id === weekRole());
+  if (!role) return "is gone";
+  const own = roles.find((r) => r.tags?.bot_id === app);
+  const may = own && (BigInt(own.permissions) & (MANAGE_ROLES | ADMINISTRATOR)) !== BigInt(0) && own.position > role.position;
+  return may ? null : "the bot cannot hand it out: it needs Manage Roles and a role above this one";
 }

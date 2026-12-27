@@ -71,6 +71,10 @@ export async function askForCode(interaction: Interaction, t: T = translator(int
   const sent = await replyTo(SHOWCASE_CHANNEL, post.id, {
     content: inServer("bot.ask.request", { name: nameOf(asker) }),
     components: addButton(post, inServer),
+  }).catch((error: unknown) => {
+    // No answer from Discord is a request nobody saw, so it must not count as asked for a week.
+    console.error("A request for a code could not be posted:", error);
+    return false;
   });
   if (!sent) {
     await unaskCode(post.id);

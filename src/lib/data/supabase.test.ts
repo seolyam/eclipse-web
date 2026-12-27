@@ -315,6 +315,11 @@ describe("the look of the week", () => {
     reply = failWith("XX000", 500);
     expect(await repo.lookOfTheWeek()).toBeNull();
   });
+
+  it("tells the weekly run that the database failed, so it is not taken for a quiet week", async () => {
+    reply = failWith("XX000", 500);
+    await expect(repo.lookOfTheWeek({ failure: "throw" })).rejects.toThrow(/look_of_the_week/);
+  });
 });
 
 describe("a creator's page", () => {

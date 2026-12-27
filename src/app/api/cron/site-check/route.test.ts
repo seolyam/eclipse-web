@@ -4,6 +4,13 @@ vi.mock("server-only", () => ({}));
 
 let problems: { path: string; problem: string }[] = [];
 vi.mock("@/lib/site-check", () => ({ checkSite: async () => problems }));
+let discord: { path: string; problem: string }[] | "throws" = [];
+vi.mock("@/lib/discord-check", () => ({
+  checkDiscord: async () => {
+    if (discord === "throws") throw new Error("unexpected");
+    return discord;
+  },
+}));
 const posted: unknown[][] = [];
 vi.mock("@/lib/discord", async (load) => ({
   ...(await load<typeof import("@/lib/discord")>()),
@@ -22,6 +29,7 @@ beforeEach(() => {
   vi.stubEnv("CRON_SECRET", "cron-secret");
   vi.stubEnv("DISCORD_MOD_WEBHOOK_URL", "https://discord.test/hook");
   problems = [];
+  discord = [];
   posted.length = 0;
 });
 afterEach(() => vi.unstubAllEnvs());
@@ -47,6 +55,18 @@ describe("the daily site check's schedule", () => {
     expect(posted).toHaveLength(1);
     expect(JSON.stringify(posted[0])).toContain("/dressing-room");
     expect(JSON.stringify(posted[0])).toContain("answered 500");
+  });
+
+  it("tells what broke in Discord beside what broke on the site, and one check failing hides nothing", async () => {
+    problems = [{ path: "/dressing-room", problem: "answered 500" }];
+    discord = [{ path: "Discord: new-look posts", problem: "its webhook is gone" }];
+    await call();
+    expect(JSON.stringify(posted[0])).toContain("2 problems");
+    expect(JSON.stringify(posted[0])).toContain("webhook is gone");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    discord = "throws";
+    await call();
+    expect(JSON.stringify(posted[1])).toContain("answered 500");
   });
 
   it("still answers when no channel is set up", async () => {

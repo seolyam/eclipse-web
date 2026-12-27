@@ -7,7 +7,8 @@ let post: OutfitPost | null = null;
 let comment: LookComment | null = null;
 vi.mock("@/lib/data", () => ({ repository: { getOutfit: async () => post, getComment: async () => comment } }));
 
-const { codeBlock, plain, postWebhook } = await import("./discord");
+const { codeBlock, pace, plain, postWebhook } = await import("./discord");
+pace.retryMs = 1;
 const { announceLook } = await import("./look-feed");
 const { alertCommentReport, alertModerators } = await import("./moderation-alert");
 
@@ -78,13 +79,14 @@ describe("every post to a channel", () => {
     }), { numRuns: 300 });
   });
 
-  it("is sent once, or once more when Discord says to slow down, and says whether it went", async () => {
+  it("is sent once, or once more when Discord says to slow down or is down, and says whether it went", async () => {
     await fc.assert(fc.asyncProperty(fc.array(fc.constantFrom(200, 204, 400, 404, 429, 500), { minLength: 2, maxLength: 2 }), async ([first, second]) => {
       status = [first, second];
       sent.length = 0;
       const went = await postWebhook(HOOK, [{ title: "x" }]);
-      expect(sent).toHaveLength(first === 429 ? 2 : 1);
-      const last = first === 429 ? second : first;
+      const again = first === 429 || first === 500;
+      expect(sent).toHaveLength(again ? 2 : 1);
+      const last = again ? second : first;
       expect(went).toBe(last < 300);
     }), { numRuns: 60 });
     status = [];

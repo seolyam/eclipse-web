@@ -37,6 +37,8 @@ vi.mock("./ask-code", () => ({
 const { POST } = await import("./route");
 const { lookId, timing } = await import("./commands");
 const { siteUrl } = await import("@/lib/site");
+const { pace } = await import("@/lib/discord");
+pace.retryMs = 1;
 const { emptyOutfit, encodeOutfit } = await import("@/lib/codec/outfit");
 const { SLOT_NAMES } = await import("@/lib/domain");
 
@@ -235,6 +237,33 @@ describe("a slow answer", () => {
     await Promise.all(pending);
     expect(edits).toHaveLength(3);
     expect(edits.every((e) => e.url === ORIGINAL)).toBe(true);
+  });
+
+  it("tries again after a rate limit, an outage or a dropped connection, so thinking always ends", async () => {
+    slowMs = 120;
+    editReplies = [Response.json({ retry_after: 0.001 }, { status: 429 }), new Response("", { status: 502 })];
+    const discord = globalThis.fetch;
+    let dropped = false;
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      if (!dropped) {
+        dropped = true;
+        throw new TypeError("fetch failed");
+      }
+      return discord(url, init);
+    });
+    await send(command("look", { look: post.id }));
+    await Promise.all(pending);
+    expect(edits).toHaveLength(3);
+    expect((edits[2].body.embeds as Record<string, unknown>[])[0].title).toBe(post.title);
+  });
+
+  it("does not repeat an answer Discord refused", async () => {
+    slowMs = 120;
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    editReplies = [new Response("{}", { status: 400 })];
+    await send(command("look", { look: post.id }));
+    await Promise.all(pending);
+    expect(edits).toHaveLength(1);
   });
 
   it("gives up after a few tries rather than retrying forever", async () => {

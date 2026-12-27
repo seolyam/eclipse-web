@@ -19,6 +19,9 @@ describe("the page a Linked Roles connection ends on", () => {
       const html = text(renderToStaticMarkup(await Page({ searchParams: Promise.resolve({ status: asked }) })));
       const said = /<p role="status"[^>]*>([^]*?)<\/p>/.exec(html)?.[1] ?? null;
       expect(said).toBe(asked !== undefined && Object.hasOwn(NOTES, asked) ? NOTES[asked] : null);
+      // With no account yet, connecting again would only end here again: signing in comes first.
+      expect(html.includes('href="/auth/login?provider=discord&next=/linked-roles"')).toBe(configured && asked === "no-account");
+      expect(html.includes('href="/api/discord/linked-roles"')).toBe(configured && asked !== "no-account");
     }), { numRuns: 300 });
   });
 });
