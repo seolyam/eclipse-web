@@ -76,6 +76,11 @@ describe("look buttons", () => {
     expect(await content(click(`look:up:${LOOK}`, STRANGER))).toContain("Sign in once");
     expect(await content(click(`look:send:${LOOK}`, STRANGER))).toContain("Sign in once");
     expect(acted).toEqual([]);
+    // The way there comes back to this look, where the same buttons are.
+    const [{ components: [button] }] = (await click(`look:up:${LOOK}`, STRANGER)).data.components as { components: { style: number; url: string }[] }[];
+    expect(button.style).toBe(5);
+    expect(new URL(button.url).pathname).toBe("/auth/login");
+    expect(new URL(button.url).searchParams.get("next")).toBe(`/community-gallery/${LOOK}`);
   });
 
   it("refuse a look that is not public, an unknown button, and a click outside a server", async () => {

@@ -2,13 +2,13 @@ import "server-only";
 import { repository } from "@/lib/data";
 import type { OutfitPost, SearchEntry } from "@/lib/data/types";
 import { AMBER, NO_MENTIONS, codeBlock, plain } from "@/lib/discord";
-import { HELP_IDS } from "@/lib/help";
 import { mayHoldPaste, withPaste } from "@/lib/pasted-code";
 import { codeIn, type ShowcaseMessage } from "@/lib/showcase-post";
 import { siteUrl } from "@/lib/site";
 import { addToWardrobe } from "./add-to-wardrobe";
 import { askForCode } from "./ask-code";
 import { decodeReply } from "./decode";
+import { helpReply } from "./help-reply";
 import { itemAnswer, suggestItems } from "./item";
 import { lookButtons } from "./look-buttons";
 import { MESSAGE_COMMAND, say, type CommandData, type Interaction, type Reply } from "./reply";
@@ -83,21 +83,6 @@ async function searchReply(query: string, t: T): Promise<Reply> {
   };
 }
 
-/** /help: the guide's list of common fixes, for everyone in the channel to read. */
-function helpReply(t: T): Reply {
-  const url = `${siteUrl}/guide#help`;
-  return {
-    embeds: [{
-      title: t("bot.help.title"),
-      description: HELP_IDS.map((id) => `**${t(`help.${id}.question`)}**\n${t(`help.${id}.answer`)}`).join("\n\n"),
-      color: AMBER,
-      footer: { text: t("bot.help.footer") },
-    }],
-    components: [{ type: 1, components: [{ type: 2, style: 5, label: t("bot.help.open"), url }] }],
-    allowed_mentions: NO_MENTIONS,
-  };
-}
-
 const option = (data: CommandData, name: string) => {
   const value = data.options?.find((o) => o.name === name)?.value;
   return typeof value === "string" ? value : "";
@@ -116,10 +101,11 @@ const SEARCH = ["gallery", "wardrobe"];
 /** A right-click answers the asker alone, so it never fills a channel. */
 export const isQuiet = (data: CommandData) => data.type === MESSAGE_COMMAND;
 
-/** "Decode Eclipse code": the code a message shows. */
-function decodeMessage(message: ShowcaseMessage | undefined, t: T): Reply {
-  const code = codeIn(message?.content ?? "");
-  return code ? decodeReply(code, { quiet: true, t }) : say(t("bot.decode.noCode"));
+/** "Decode Eclipse code": the code a message shows, in its words or, as the bot's own posts do, in an embed. */
+function decodeMessage(message: ShowcaseMessage | undefined, t: T, locale?: string): Reply {
+  const said = [message?.content, ...(message?.embeds ?? []).map((e) => e.description)];
+  const code = said.map((text) => codeIn(text ?? "")).find((found) => found !== null);
+  return code ? decodeReply(code, { quiet: true, t, locale }) : say(t("bot.decode.noCode"));
 }
 
 /** Answers that need no database or download, sent straight back. Null when the command needs one. */
@@ -128,12 +114,12 @@ export function quickReply(interaction: Interaction): Reply | null {
   const t = translator(interaction.locale);
   if (!data) return say(t("bot.noCommand"));
   if (data.name === "look" && !lookId(option(data, "look"))) return say(t("bot.look.pasteLink"));
-  if (data.name === "decode") return decodeReply(option(data, "code"), { quiet: false, t });
+  if (data.name === "decode") return decodeReply(option(data, "code"), { quiet: false, t, locale: interaction.locale });
   if (data.name === "item") return itemAnswer(option(data, "name"), t);
-  if (data.name === "help") return helpReply(t);
+  if (data.name === "help") return helpReply(option(data, "topic"), t);
   if (data.name === DECODE_MESSAGE) {
     const message = target(data);
-    return message && mayHoldPaste(message) ? null : decodeMessage(message, t);
+    return message && mayHoldPaste(message) ? null : decodeMessage(message, t, interaction.locale);
   }
   if (!["look", ...SEARCH, ...ADD_TO_GALLERY, ASK_FOR_CODE].includes(data.name)) return say(t("bot.gone"));
   return null;
@@ -144,7 +130,7 @@ export async function answer(interaction: Interaction): Promise<Reply> {
   const data = interaction.data!;
   const t = translator(interaction.locale);
   const message = target(data);
-  if (data.name === DECODE_MESSAGE) return decodeMessage(message && (await withPaste(message)), t);
+  if (data.name === DECODE_MESSAGE) return decodeMessage(message && (await withPaste(message)), t, interaction.locale);
   if (ADD_TO_GALLERY.includes(data.name)) return addToWardrobe(interaction, t);
   if (data.name === ASK_FOR_CODE) return askForCode(interaction, t);
   if (SEARCH.includes(data.name)) return searchReply(option(data, "search"), t);

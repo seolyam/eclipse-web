@@ -16,19 +16,27 @@ const isPaste = (a: ShowcaseAttachment) => Boolean(a.content_type?.startsWith("t
 /** Whether a message shows no code itself but has a text file that may hold one. */
 export const mayHoldPaste = (m: ShowcaseMessage) => codeIn(m.content) === null && m.attachments.some(isPaste);
 
+/** The code in a text file, and the picture it carried. Null when the file is not text, is too large, or holds no code. */
+export async function readPaste(file: ShowcaseAttachment) {
+  if (!isPaste(file)) return null;
+  const body = await download(file.url);
+  if (!body || body.length > MAX_FILE) return null;
+  // A file keeps the paste as the game copied it, so a code in one is never wrapped.
+  const pasted = new RegExp(`${OUTFIT_TAG}\\S+`).exec(body.toString("utf8"));
+  const { look, picture } = splitCode(pasted?.[0] ?? "");
+  return codeIn(look) === null ? null : { look, picture };
+}
+
 /**
  * The message with the code from its text file written in, as if it had fitted, and the
  * picture that code carried. A message with its own code, or no such file, is returned as it is.
  */
 export async function withPaste(m: ShowcaseMessage): Promise<ShowcaseMessage> {
   if (!mayHoldPaste(m)) return m;
-  for (const file of m.attachments.filter(isPaste)) {
-    const body = await download(file.url);
-    if (!body || body.length > MAX_FILE) continue;
-    // A file keeps the paste as the game copied it, so a code in one is never wrapped.
-    const pasted = new RegExp(`${OUTFIT_TAG}\\S+`).exec(body.toString("utf8"));
-    const { look, picture } = splitCode(pasted?.[0] ?? "");
-    if (codeIn(look) === null) continue;
+  for (const file of m.attachments) {
+    const paste = await readPaste(file);
+    if (!paste) continue;
+    const { look, picture } = paste;
     return {
       ...m,
       content: [m.content, look].filter(Boolean).join("\n"),

@@ -138,7 +138,8 @@
       "sent": "Sent to your game as {name}. It appears in your Loadouts the next time the game syncs.",
       "sentNoGame": "Saved to your sets on the site as {name}. Link your game on the Loadouts page to get it in game.",
       "full": "Your sets are full. Remove one on the Loadouts page to make room.",
-      "needAccount": "Sign in once at {site} with this Discord account, then this button works for you.",
+      "needAccount": "Sign in once with this Discord account. You land on this look's page, and these buttons work for you from then on.",
+      "signIn": "Sign in with Discord",
       "serverOnly": "This button works only in the Eclipse server.",
       "tooLarge": "This look is too large to send. Copy its code from the Community Gallery instead."
     },
@@ -152,6 +153,11 @@
     "help": {
       "title": "Common fixes",
       "footer": "Still stuck? Post in the bug reports channel.",
+      "more": "Something else? Pick a topic in `/help`: installing, updating, linking your game, or what this bot can do.",
+      "updateTitle": "Update Eclipse",
+      "changes": "What changed",
+      "commandsTitle": "What this bot can do",
+      "commands": "`/look` shows a look from the Community Gallery, with its code\n`/gallery` finds looks by title or creator\n`/item` finds a piece by name, with the id Eclipse's search takes\n`/decode` lists what a code wears\n`/help` answers common questions\n\nRight-click a message (hold it on a phone), then Apps:\n**Decode Eclipse code** shows what its code wears, and the code to copy\n**Add to Community Gallery** publishes your own post from {channel}\n**Ask for the code** asks a post's player in {channel} for the code",
       "open": "Open the guide"
     },
     "decode": {
@@ -193,8 +199,14 @@
       "noPost": "Discord did not send the post. Try again.",
       "wrongChannel": "Only posts in {channel} can be added to the Community Gallery.",
       "notYours": "Only the player who posted this, or a moderator, can add it.",
-      "noCode": "This post has no Eclipse code to add.",
+      "noCode": "There is no Eclipse code in this post, or in one of yours beside it. Reply to your picture with the code, then try again.",
       "cannot": "This post cannot be added: {reason}.",
+      "why": {
+        "noCode": "it holds no Eclipse code",
+        "tooLong": "its code is too long",
+        "badCode": "its code cannot be read. Copy it again with Share in the game",
+        "noPicture": "it has no screenshot of the player's own"
+      },
       "badShot": "A screenshot in this post could not be read. Try again.",
       "added": "Added to the Community Gallery: {url}"
     },
@@ -213,7 +225,9 @@
       "notYours": "Only the player who posted this look can add its code.",
       "formTitle": "Add this look's code",
       "codeLabel": "Eclipse code",
-      "codeHint": "Paste what Share copied in game. Too long? Send it as a reply to your picture instead.",
+      "codeHint": "Paste what Share copied in game. Too long for this box? Attach it as a text file below.",
+      "fileLabel": "Or the code as a text file",
+      "fileHint": "Paste the code into Notepad and save it, or use the message.txt Discord made of it.",
       "titleLabel": "Title (optional)",
       "titleHint": "Left empty, the look takes its name from your post or its race.",
       "badCode": "That is not an Eclipse loadout code. Press Share on the loadout in the game, and paste what it copies.",

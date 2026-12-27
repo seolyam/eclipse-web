@@ -46,10 +46,26 @@
   {
     "name": "help",
     "type": 1,
-    "description": "The fixes for Eclipse's most common problems",
+    "description": "Install, update or fix Eclipse, link your game, or see what this bot can do",
     "integration_types": [0, 1],
     "contexts": [0, 1, 2],
-    "description_localizations": { "ru": "Решения самых частых проблем с Eclipse" }
+    "description_localizations": { "ru": "Установка, обновление и проблемы Eclipse, привязка игры, команды бота" },
+    "options": [
+      {
+        "name": "topic", "type": 3, "required": false, "description": "What you need help with",
+        "description_localizations": { "ru": "С чем нужна помощь" },
+        "choices": [
+          { "name": "Install Eclipse", "value": "install", "name_localizations": { "ru": "Установить Eclipse" } },
+          { "name": "Update Eclipse", "value": "update", "name_localizations": { "ru": "Обновить Eclipse" } },
+          { "name": "Link your game to the website", "value": "link", "name_localizations": { "ru": "Привязать игру к сайту" } },
+          { "name": "What this bot can do", "value": "commands", "name_localizations": { "ru": "Что умеет этот бот" } },
+          { "name": "F2 does nothing", "value": "f2", "name_localizations": { "ru": "F2 ничего не делает" } },
+          { "name": "The game crashes or closes", "value": "crash", "name_localizations": { "ru": "Игра вылетает или закрывается" } },
+          { "name": "HD font or Incarnations missing", "value": "missing", "name_localizations": { "ru": "Нет HD-шрифта или инкарнаций" } },
+          { "name": "Pieces show file names", "value": "names", "name_localizations": { "ru": "Вместо названий имена файлов" } }
+        ]
+      }
+    ]
   },
   {
     "name": "Decode Eclipse code",

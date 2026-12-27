@@ -2,7 +2,7 @@ import "server-only";
 import { adminConfigured, askCode, lookOfMessage, unaskCode } from "@/lib/data/admin";
 import { NO_MENTIONS, codeBlock, plain } from "@/lib/discord";
 import { botConfigured, messageOf, messagesAfter, messagesBefore, replyTo } from "@/lib/discord-bot";
-import { withPaste, withPastesOf } from "@/lib/pasted-code";
+import { readPaste, withPaste, withPastesOf } from "@/lib/pasted-code";
 import { SHOWCASE_CHANNEL, codeFor, codeIn, images, lookWithCode, type ShowcaseMessage } from "@/lib/showcase-post";
 import { siteUrl } from "@/lib/site";
 import { EPHEMERAL, FORM, MESSAGE, UPDATE, say, type ClickAnswer, type Form, type Interaction, type Reply } from "./reply";
@@ -17,13 +17,17 @@ import { translator, type T } from "./t";
 const ADD = /^code:add:([0-9]{17,20}):([0-9]{17,20})$/;
 const SAVE = /^code:save:([0-9]{17,20}):([0-9]{17,20})$/;
 
-/** Discord's limits: a whole code, as the overlay writes one, is about a thousand letters. */
+/**
+ * The most a form's box takes. A code alone is about a thousand letters, but since Eclipse 2.0.0
+ * Share puts a picture inside it, which is far longer: that one goes in as a text file.
+ */
 const MAX_CODE = 4000;
 const MIN_TITLE = 3;
 const MAX_TITLE = 80;
 
 const LABEL = 18;
 const TEXT = 4;
+const FILE = 19;
 const SHORT = 1;
 const PARAGRAPH = 2;
 
@@ -98,7 +102,11 @@ export function codeForm(interaction: Interaction): { type: typeof FORM; data: F
       components: [
         {
           type: LABEL, label: t("bot.ask.codeLabel"), description: t("bot.ask.codeHint"),
-          component: { type: TEXT, custom_id: "code", style: PARAGRAPH, min_length: 6, max_length: MAX_CODE, placeholder: "ECA1:", required: true },
+          component: { type: TEXT, custom_id: "code", style: PARAGRAPH, max_length: MAX_CODE, placeholder: "ECA1:", required: false },
+        },
+        {
+          type: LABEL, label: t("bot.ask.fileLabel"), description: t("bot.ask.fileHint"),
+          component: { type: FILE, custom_id: "file", min_values: 0, max_values: 1, file_types: [".txt"], required: false },
         },
         {
           type: LABEL, label: t("bot.ask.titleLabel"), description: t("bot.ask.titleHint"),
@@ -111,6 +119,15 @@ export function codeForm(interaction: Interaction): { type: typeof FORM; data: F
 
 const field = (interaction: Interaction, id: string) =>
   interaction.data?.components?.find((c) => c.component?.custom_id === id)?.component?.value ?? "";
+
+/** The code the form gives: typed in, or in the text file attached instead. */
+async function codeGiven(interaction: Interaction): Promise<string> {
+  const typed = field(interaction, "code");
+  if (codeIn(typed) !== null) return typed;
+  const id = interaction.data?.components?.find((c) => c.component?.custom_id === "file")?.component?.values?.[0];
+  const file = id ? interaction.data?.resolved?.attachments?.[id] : undefined;
+  return (file && (await readPaste(file))?.look) ?? typed;
+}
 
 /** The form, sent. The request becomes its answer; a refusal is the sender's alone. */
 export async function saveCode(interaction: Interaction): Promise<ClickAnswer> {
@@ -127,7 +144,7 @@ export async function saveCode(interaction: Interaction): Promise<ClickAnswer> {
   // The post itself says whose it is and what it shows, as it is now.
   const post = await messageOf(SHOWCASE_CHANNEL, postId);
   if (!post || post.author.id !== player) return privately(t("bot.ask.postGone"));
-  const made = lookWithCode(post, field(interaction, "code"), title || null, new Date().toISOString());
+  const made = lookWithCode(post, await codeGiven(interaction), title || null, new Date().toISOString());
   if (!made.ok) return privately(t(made.why === "code" ? "bot.ask.badCode" : "bot.ask.noPicture"));
 
   const added = await addShowcaseLook(made.look);
