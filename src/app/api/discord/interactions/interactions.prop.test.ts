@@ -131,12 +131,15 @@ const message = fc.record({
   attachments: fc.array(fc.constant({ url: "https://cdn.discordapp.com/attachments/1/2/shot.png", content_type: "image/png" }), { maxLength: 8 }),
 });
 
-const option = (command: string, name: string) => commands.find((c) => c.name === command)!.options!.find((o) => o.name === name)!.max_length;
+const option = (command: string, name: string) =>
+  (commands.find((c) => c.name === command)!.options as { name: string; max_length: number }[]).find((o) => o.name === name)!.max_length;
 const typed = (command: string, name: string) => fc.oneof(text(Math.min(option(command, name), 400)), code.map((c) => c.slice(0, option(command, name))));
 const slash = fc.oneof(
   ...([["look", "look"], ["gallery", "search"], ["wardrobe", "search"], ["decode", "code"], ["item", "name"]] as const).map(([name, field]) =>
     typed(name === "wardrobe" ? "gallery" : name, field).map((value) => ({ type: 2, data: { name, type: 1, options: [{ name: field, value }] } }))),
   fc.uuid().map((value) => ({ type: 2, data: { name: "look", type: 1, options: [{ name: "look", value }] } })),
+  fc.constantFrom("install", "update", "link", "commands", "f2", "names", "constructor", "").map((value) =>
+    ({ type: 2, data: { name: "help", type: 1, options: [{ name: "topic", value }] } })),
   fc.constantFrom("help", "gone", "constructor").map((name) => ({ type: 2, data: { name, type: 1 } })),
 );
 const rightClick = fc.tuple(fc.constantFrom("Decode Eclipse code", "Add to Community Gallery", "Add to Wardrobe", "Ask for the code"), message)
@@ -347,7 +350,7 @@ describe("/decode", () => {
 describe("what the bot registers and asks with", () => {
   // Every command, every language: Discord refuses the whole list when one is too long.
   it("fits Discord's limits in every language", () => {
-    for (const c of commands as { name: string; type: number; description?: string; name_localizations?: Record<string, string>; description_localizations?: Record<string, string>; options?: { name: string; description: string; description_localizations?: Record<string, string>; max_length: number }[] }[]) {
+    for (const c of commands as { name: string; type: number; description?: string; name_localizations?: Record<string, string>; description_localizations?: Record<string, string>; options?: { name: string; description: string; description_localizations?: Record<string, string>; max_length?: number; choices?: { name: string; value: string; name_localizations?: Record<string, string> }[] }[] }[]) {
       for (const name of [c.name, ...Object.values(c.name_localizations ?? {})]) expect(name.length, name).toBeLessThanOrEqual(32);
       if (c.type === 1) expect(c.name).toMatch(/^[-_a-z0-9]{1,32}$/);
       const described = [...(c.type === 1 ? [c.description!] : []), ...Object.values(c.description_localizations ?? {}), ...(c.options ?? []).flatMap((o) => [o.description, ...Object.values(o.description_localizations ?? {})])];
@@ -355,7 +358,17 @@ describe("what the bot registers and asks with", () => {
         expect(d.length, d).toBeGreaterThan(0);
         expect(d.length, d).toBeLessThanOrEqual(100);
       }
-      for (const o of c.options ?? []) expect(o.max_length).toBeLessThanOrEqual(6000);
+      for (const o of c.options ?? []) {
+        // Free text says how long it may be; a list of choices needs no limit, but has its own.
+        if (!o.choices) expect(o.max_length).toBeLessThanOrEqual(6000);
+        expect((o.choices ?? []).length).toBeLessThanOrEqual(25);
+        for (const choice of o.choices ?? []) {
+          for (const name of [choice.name, ...Object.values(choice.name_localizations ?? {})]) {
+            expect(name.length, name).toBeGreaterThan(0);
+            expect(name.length, name).toBeLessThanOrEqual(100);
+          }
+        }
+      }
     }
     for (const locale of ["en-US", "ru"]) {
       const opened = codeForm({
@@ -363,13 +376,14 @@ describe("what the bot registers and asks with", () => {
         data: { name: "", custom_id: "code:add:1400000000000000009:354266414397390858" },
       });
       expect(opened.type).toBe(9);
-      const { title, custom_id, components } = opened.data as { title: string; custom_id: string; components: { label: string; description: string; component: { max_length: number; placeholder?: string } }[] };
+      const { title, custom_id, components } = opened.data as { title: string; custom_id: string; components: { label: string; description: string; component: { type: number; max_length?: number; placeholder?: string } }[] };
       expect(title.length).toBeLessThanOrEqual(45);
       expect(custom_id.length).toBeLessThanOrEqual(100);
       for (const c of components) {
         expect(c.label.length, c.label).toBeLessThanOrEqual(45);
         expect(c.description.length, c.description).toBeLessThanOrEqual(100);
-        expect(c.component.max_length).toBeLessThanOrEqual(4000);
+        // Only a text box has a length; the other field takes a file.
+        if (c.component.type === 4) expect(c.component.max_length).toBeLessThanOrEqual(4000);
       }
     }
   });

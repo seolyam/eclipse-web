@@ -23,6 +23,8 @@ export interface ShowcaseMessage {
   content: string;
   author: { id: string; username: string; global_name: string | null; bot?: boolean };
   attachments: ShowcaseAttachment[];
+  /** What the bot's own posts say is here, a look's code included. */
+  embeds?: { description?: string }[];
   message_reference?: { message_id?: string };
   /** The picture inside its code, as a data: address, when the code came in a text file (pasted-code.ts). */
   carried?: string;
@@ -214,17 +216,20 @@ function shownFor(m: ShowcaseMessage, byId: Map<string, ShowcaseMessage>, messag
   return images(m).length || m.message_reference?.message_id ? near ?? inside : inside ?? near;
 }
 
-/** The look a code message makes, or why it makes none. */
+/** Why a post makes no look, as a key of bot.add.why in the messages. */
+export type NoLook = "noCode" | "tooLong" | "badCode" | "noPicture";
+
+/** The look a code message makes, or why it makes none: a key for the bot, and words for the import script. */
 export function showcaseLook(
   m: ShowcaseMessage, byId: Map<string, ShowcaseMessage>, messages: ShowcaseMessage[],
-): { ok: true; look: ShowcaseLook } | { ok: false; reason: string } {
+): { ok: true; look: ShowcaseLook } | { ok: false; why: NoLook; reason: string } {
   const code = codeIn(m.content);
-  if (!code || m.author.bot) return { ok: false, reason: "it holds no Eclipse code" };
-  if (code.length > CODE_MAX) return { ok: false, reason: `its code is longer than ${CODE_MAX} characters` };
+  if (!code || m.author.bot) return { ok: false, why: "noCode", reason: "it holds no Eclipse code" };
+  if (code.length > CODE_MAX) return { ok: false, why: "tooLong", reason: `its code is longer than ${CODE_MAX} characters` };
   const decoded = decodeOutfit(code);
-  if (!decoded.ok) return { ok: false, reason: `the code does not decode (${decoded.error})` };
+  if (!decoded.ok) return { ok: false, why: "badCode", reason: `the code does not decode (${decoded.error})` };
   const picture = shownFor(m, byId, messages);
-  if (!picture) return { ok: false, reason: "it has no screenshot of the player's own" };
+  if (!picture) return { ok: false, why: "noPicture", reason: "it has no screenshot of the player's own" };
   const caption = cutTo([said(picture), picture.id === m.id ? "" : said(m)].filter(Boolean).join("\n"), DESCRIPTION_MAX).trim();
   return {
     ok: true,

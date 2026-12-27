@@ -230,6 +230,29 @@ describe("the code its player gives", () => {
     expect(answer.data.allowed_mentions).toEqual({ parse: [] });
   });
 
+  it("takes a code too long for the box as a text file, with or without a cut paste beside it", async () => {
+    const attached = (typed: string, type = "text/plain; charset=utf-8"): Interaction => {
+      const sent = submit(typed);
+      sent.data!.components!.push({ type: 18, component: { type: 19, custom_id: "file", values: ["77"] } });
+      sent.data!.resolved = { attachments: { "77": { url: "https://cdn.discordapp.com/ephemeral-attachments/1/2/message.txt", content_type: type, size: 60_000 } } };
+      return sent;
+    };
+    await saveCode(attached(""));
+    expect(imported[0]).toMatchObject({ code: CODE, title: "Frost knight" });
+    // The post's own screenshots, not the picture inside the code.
+    expect(imported[0].gallery).toHaveLength(2);
+    await saveCode(attached("see the file"));
+    expect(imported).toHaveLength(2);
+    expect((await saveCode(attached("", "image/png"))).data.content).toMatch(/not an Eclipse loadout code/i);
+    expect((await saveCode(submit(""))).data.content).toMatch(/not an Eclipse loadout code/i);
+    expect(imported).toHaveLength(2);
+  });
+
+  it("reads a V2 code the box cut short, since the look comes before its picture", async () => {
+    await saveCode(submit(`${CODE}~P1:${"A".repeat(5000)}`.slice(0, 4000)));
+    expect(imported[0].code).toBe(CODE);
+  });
+
   it("takes a title of the player's own", async () => {
     await saveCode(submit(CODE, "  Warden of the North "));
     expect(imported[0].title).toBe("Warden of the North");

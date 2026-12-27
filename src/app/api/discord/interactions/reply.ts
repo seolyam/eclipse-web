@@ -1,5 +1,5 @@
 import { NO_MENTIONS, type Embed } from "@/lib/discord";
-import type { ShowcaseMessage } from "@/lib/showcase-post";
+import type { ShowcaseAttachment, ShowcaseMessage } from "@/lib/showcase-post";
 
 // What Discord sends the bot, and what the bot answers.
 
@@ -8,13 +8,13 @@ export interface CommandData {
   /** 1 a slash command, 3 a message's right-click menu. */
   type?: number;
   options?: { name: string; value: unknown; focused?: boolean }[];
-  /** A right-clicked message, with the message itself under resolved. */
+  /** A right-clicked message, with the message itself under resolved. A form's files are there too. */
   target_id?: string;
-  resolved?: { messages?: Record<string, ShowcaseMessage> };
+  resolved?: { messages?: Record<string, ShowcaseMessage>; attachments?: Record<string, ShowcaseAttachment> };
   /** A clicked button's id, or a sent form's. Neither sends a name. */
   custom_id?: string;
-  /** A sent form's fields, each in its label. */
-  components?: { type: number; component?: { type: number; custom_id?: string; value?: string } }[];
+  /** A sent form's fields, each in its label: a text's value, or the ids of its files. */
+  components?: { type: number; component?: { type: number; custom_id?: string; value?: string; values?: string[] } }[];
 }
 
 export interface Interaction {

@@ -144,6 +144,34 @@ describe("Add to Community Gallery", () => {
     expect(imported[0].title).toBe("Frost knight");
   });
 
+  it("adds the picture that was right-clicked when its code is in the player's next post, with those screenshots", async () => {
+    const picture = post({ content: "Frost knight" });
+    later = [post({ id: "1400000000000000010", content: CODE, attachments: [], timestamp: "2026-11-10T12:01:00.000Z" })];
+    await addToWardrobe(click(picture));
+    expect(imported).toHaveLength(1);
+    expect(imported[0].title).toBe("Frost knight");
+    expect(imported[0].gallery).toHaveLength(2);
+    // A code sent as a text file has a picture of its own, but the one clicked is the one meant.
+    imported.length = downloaded.length = 0;
+    const file = { url: "https://cdn.discordapp.com/attachments/1/2/message.txt", content_type: "text/plain; charset=utf-8" };
+    later = [post({ id: "1400000000000000011", content: "", attachments: [file], timestamp: "2026-11-10T12:01:00.000Z" })];
+    await addToWardrobe(click(picture));
+    expect(imported[0].gallery).toHaveLength(2);
+    expect(downloaded.some((url) => url.startsWith("data:"))).toBe(false);
+  });
+
+  it("never takes someone else's code for a picture", async () => {
+    later = [post({ id: "1400000000000000010", content: CODE, attachments: [], author: { id: STRANGER, username: "x", global_name: null }, timestamp: "2026-11-10T12:01:00.000Z" })];
+    expect((await addToWardrobe(click(post({ content: "Frost knight" })))).content).toMatch(/no Eclipse code/i);
+    expect(imported).toEqual([]);
+  });
+
+  it("says why in the asker's language", async () => {
+    const reply = await addToWardrobe({ ...click(post({ content: CODE, attachments: [] })), locale: "ru" });
+    expect(reply.content).toContain("нет скриншота");
+    expect(reply.content).not.toMatch(/[a-z]{4,}/i);
+  });
+
   it("finds the picture the player sent just after the code", async () => {
     later = [post({ id: "1400000000000000010", content: "Frost knight", timestamp: "2026-11-10T12:01:00.000Z" })];
     await addToWardrobe(click(post({ content: CODE, attachments: [] })));

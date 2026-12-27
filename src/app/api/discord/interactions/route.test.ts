@@ -413,6 +413,35 @@ describe("/help", () => {
   });
 });
 
+describe("/help with a topic", () => {
+  it("has an answer of its own for every topic Discord offers, in both languages, inside Discord's limits", async () => {
+    const { default: commands } = await import("@/lib/discord-commands.json");
+    const { HELP_TOPICS } = await import("./help-reply");
+    const offered = (commands.find((c) => c.name === "help")!.options as { choices: { value: string }[] }[])[0].choices.map((c) => c.value);
+    expect([...offered].sort()).toEqual([...HELP_TOPICS].sort());
+    for (const locale of ["en-US", "ru"]) {
+      const titles = new Set<string>();
+      for (const topic of offered) {
+        const reply = await answered({ ...command("help", { topic }), locale });
+        const [embed] = reply.embeds as { title: string; description: string }[];
+        titles.add(embed.title);
+        expect(embed.description.length).toBeLessThanOrEqual(4096);
+        // A missing message shows as its own key.
+        expect(embed.title + embed.description).not.toMatch(/\b(?:bot|help|guide|landing)\.\w+\.?/);
+        for (const { url } of (reply.components as { components: { url: string }[] }[])[0].components) expect(url.startsWith(`${siteUrl}/`)).toBe(true);
+      }
+      expect(titles.size).toBe(offered.length);
+    }
+  });
+
+  it("says which files an update needs, and how to link a game", async () => {
+    const description = async (topic: string) => ((await answered(command("help", { topic }))).embeds as { description: string }[])[0].description;
+    expect(await description("update")).toContain("2 - New.rar");
+    expect(await description("link")).toContain("Get a code");
+    expect(await description("install")).toContain("Eclipse.zip");
+  });
+});
+
 describe("a message's right-click menu", () => {
   const message = (content: string) => ({
     id: "1400000000000000001",
@@ -434,6 +463,26 @@ describe("a message's right-click menu", () => {
     const reply = await answered(rightClick("Decode Eclipse code", `check this out ${code} :)`));
     expect(reply.flags).toBe(64);
     expect(JSON.stringify(reply.embeds)).toContain("Simple Spear");
+  });
+
+  it("decodes the code in one of the bot's own posts, which is in an embed", async () => {
+    const click = rightClick("Decode Eclipse code", "");
+    Object.assign(Object.values(click.data.resolved.messages)[0], {
+      embeds: [{ title: "Frost" }, { description: `A new look by Kira. Copy its code and wear it with Eclipse.\n\`\`\`\n${code}\n\`\`\`` }],
+    });
+    const reply = await answered(click);
+    expect(reply.flags).toBe(64);
+    expect(JSON.stringify(reply.embeds)).toContain("Simple Spear");
+  });
+
+  it("gives the code back to copy, without the picture that came in its text file", async () => {
+    const click = rightClick("Decode Eclipse code", "");
+    Object.assign(Object.values(click.data.resolved.messages)[0], {
+      attachments: [{ url: "https://cdn.discordapp.com/attachments/1/2/message.txt", content_type: "text/plain; charset=utf-8", size: 60_000 }],
+    });
+    vi.stubGlobal("fetch", async () => new Response(`${code}~P1:${"A".repeat(60_000)}`));
+    const [embed] = (await answered(click)).embeds as { description: string }[];
+    expect(embed.description.endsWith(`\n\`\`\`\n${code}\n\`\`\``)).toBe(true);
   });
 
   it("says so when the message holds no code", async () => {
@@ -478,6 +527,11 @@ describe("answering in the asker's language", () => {
     expect(embed.title).toBe("Частые проблемы");
     expect(embed.description).toContain("F2 ничего не делает");
     expect(embed.description).toContain("`dinput8.dll`");
+  });
+
+  it("says what is wrong with a code in Russian too", async () => {
+    const reply = await answered(inRussian(command("decode", { code: "hello" })));
+    expect(reply.content).toMatch(/^Это не код/);
   });
 
   it("names the slots in Russian, and keeps the piece's own name", async () => {
