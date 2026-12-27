@@ -31,7 +31,7 @@ vi.mock("@/lib/data/admin", () => ({
 let earlier: ShowcaseMessage[] = [];
 let later: ShowcaseMessage[] = [];
 let current: ShowcaseMessage | null = null;
-let canPost = true;
+let canPost: boolean | "throws" = true;
 const posted: { channel: string; message: string; body: { content: string; components: unknown[] } }[] = [];
 vi.mock("@/lib/discord-bot", () => ({
   botConfigured: () => configured,
@@ -39,6 +39,7 @@ vi.mock("@/lib/discord-bot", () => ({
   messagesBefore: async () => earlier,
   messageOf: async () => current,
   replyTo: async (channel: string, message: string, body: { content: string; components: unknown[] }) => {
+    if (canPost === "throws") throw new TypeError("fetch failed");
     if (canPost) posted.push({ channel, message, body });
     return canPost;
   },
@@ -170,6 +171,13 @@ describe("Ask for the code", () => {
 
   it("takes the request back when the bot cannot post it", async () => {
     canPost = false;
+    expect((await askForCode(ask())).content).toMatch(/could not post/i);
+    expect(unasked).toEqual([POST]);
+  });
+
+  it("takes the request back when Discord cannot be reached, so the post is not closed for a week", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    canPost = "throws";
     expect((await askForCode(ask())).content).toMatch(/could not post/i);
     expect(unasked).toEqual([POST]);
   });

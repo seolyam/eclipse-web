@@ -31,29 +31,47 @@ export interface Embed {
   fields?: { name: string; value: string; inline?: boolean }[];
 }
 
-/** The longest a post waits when Discord says it is sending too fast; past this it is dropped. */
-const MAX_WAIT_MS = 5000;
+/** The wait before trying again when Discord is down or out of reach. Tests shorten it. */
+export const pace = { retryMs: 1000 };
+
+/** How long one request to Discord may take before it counts as failed. */
+export const DISCORD_TIMEOUT_MS = 15_000;
 
 /**
- * Posts to a channel webhook. When Discord answers 429 (too fast) it says how long to
- * wait, and the post is tried once more after that. False, and a log line, when Discord
- * refuses it.
+ * How long to wait before asking Discord again, or null when asking again would not help. A
+ * 429 (too fast) says how long itself; an outage (5xx), or no answer at all (null), says nothing.
  */
-export async function postWebhook(hook: string, embeds: Embed[]): Promise<boolean> {
-  const send = () => fetch(hook, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ allowed_mentions: NO_MENTIONS, embeds }),
-  });
-  let res = await send();
-  if (res.status === 429) {
+export async function retryAfter(res: Response | null, attempt: number): Promise<number | null> {
+  if (res?.status === 429) {
     const body = (await res.json().catch(() => ({}))) as { retry_after?: number };
-    const waitMs = Math.ceil((body.retry_after ?? 1) * 1000);
-    if (waitMs <= MAX_WAIT_MS) {
-      await new Promise((resolve) => setTimeout(resolve, waitMs));
-      res = await send();
-    }
+    return Math.ceil((body.retry_after ?? 1) * 1000);
   }
-  if (!res.ok) console.error("Discord refused a webhook post:", res.status, await res.text().catch(() => ""));
-  return res.ok;
+  return !res || res.status >= 500 ? pace.retryMs * attempt : null;
+}
+
+/**
+ * Posts to a channel webhook. It is tried once more when Discord says it is sending too fast,
+ * is down or cannot be reached. A post that only gets one chance can ask for more tries, and
+ * for longer waits than the few seconds after which one is dropped. False, and a log line,
+ * when it did not go out.
+ */
+export async function postWebhook(
+  hook: string, embeds: Embed[], { tries = 2, maxWaitMs = 5000 }: { tries?: number; maxWaitMs?: number } = {},
+): Promise<boolean> {
+  for (let attempt = 1; ; attempt++) {
+    // Never logged as it is: an error about the address could carry the webhook's secret.
+    const res = await fetch(hook, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ allowed_mentions: NO_MENTIONS, embeds }),
+      signal: AbortSignal.timeout(DISCORD_TIMEOUT_MS),
+    }).catch(() => null);
+    if (res?.ok) return true;
+    const waitMs = attempt < tries ? await retryAfter(res, attempt) : null;
+    if (waitMs === null || waitMs > maxWaitMs) {
+      console.error("Discord refused a webhook post:", res?.status ?? "no answer", (await res?.text().catch(() => "")) ?? "");
+      return false;
+    }
+    await new Promise((resolve) => setTimeout(resolve, waitMs));
+  }
 }

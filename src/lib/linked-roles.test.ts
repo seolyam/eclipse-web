@@ -97,7 +97,7 @@ describe("connecting Discord for Linked Roles", () => {
   it("does nothing until the app's OAuth secret is set", async () => {
     vi.stubEnv("DISCORD_CLIENT_SECRET", "");
     expect(statusOf(await back("code=abc&state=s1", "s1"))).toBe("off");
-    expect(await syncLinkedRoles(NOW)).toEqual({ pushed: 0, forgotten: 0 });
+    expect(await syncLinkedRoles(NOW)).toEqual({ pushed: 0, forgotten: 0, failed: 0 });
     expect(calls).toEqual([]);
   });
 });
@@ -110,7 +110,7 @@ describe("the daily refresh", () => {
 
   it("pushes each player's current numbers with the token it holds", async () => {
     links = [link("2026-11-25T00:00:00Z")];
-    expect(await syncLinkedRoles(NOW)).toEqual({ pushed: 1, forgotten: 0 });
+    expect(await syncLinkedRoles(NOW)).toEqual({ pushed: 1, forgotten: 0, failed: 0 });
     const push = calls.find((c) => c.url.includes("/role-connection"))!;
     expect(JSON.parse(push.body).metadata).toEqual({ looks: "5", upvotes: "60" });
     expect(calls.some((c) => c.url.endsWith("/oauth2/token"))).toBe(false);
@@ -118,14 +118,14 @@ describe("the daily refresh", () => {
 
   it("renews a token near its end and keeps the new one", async () => {
     links = [link("2026-11-20T12:00:00Z")];
-    expect(await syncLinkedRoles(NOW)).toEqual({ pushed: 1, forgotten: 0 });
+    expect(await syncLinkedRoles(NOW)).toEqual({ pushed: 1, forgotten: 0, failed: 0 });
     expect(db).toEqual([`tokens ${PLAYER} fresh-access`]);
   });
 
   it("forgets a player who removed the connection in Discord", async () => {
     links = [link("2026-11-20T12:00:00Z")];
     refreshAnswer = () => Response.json({ error: "invalid_grant" }, { status: 400 });
-    expect(await syncLinkedRoles(NOW)).toEqual({ pushed: 0, forgotten: 1 });
+    expect(await syncLinkedRoles(NOW)).toEqual({ pushed: 0, forgotten: 1, failed: 0 });
     expect(db).toEqual([`forget ${PLAYER}`]);
   });
 
@@ -135,7 +135,7 @@ describe("the daily refresh", () => {
       reconnected = "newer-refresh";
       return Response.json({ error: "invalid_grant" }, { status: 400 });
     };
-    expect(await syncLinkedRoles(NOW)).toEqual({ pushed: 0, forgotten: 0 });
+    expect(await syncLinkedRoles(NOW)).toEqual({ pushed: 0, forgotten: 0, failed: 1 });
     expect(db).toEqual([]);
   });
 
@@ -148,14 +148,14 @@ describe("the daily refresh", () => {
   ])("keeps a player through %s", async (_, answer) => {
     links = [link("2026-11-20T12:00:00Z")];
     refreshAnswer = answer;
-    expect(await syncLinkedRoles(NOW)).toEqual({ pushed: 0, forgotten: 0 });
+    expect(await syncLinkedRoles(NOW)).toEqual({ pushed: 0, forgotten: 0, failed: 1 });
     expect(db).toEqual([]);
   });
 
   it("goes on to the next player when one fails", async () => {
     links = [link("2026-11-20T12:00:00Z"), { ...link("2026-11-25T00:00:00Z"), discord_id: "708022303841058907" }];
     refreshAnswer = () => { throw new TypeError("fetch failed"); };
-    expect(await syncLinkedRoles(NOW)).toEqual({ pushed: 1, forgotten: 0 });
+    expect(await syncLinkedRoles(NOW)).toEqual({ pushed: 1, forgotten: 0, failed: 1 });
     expect(db).toEqual([]);
   });
 });

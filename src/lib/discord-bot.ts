@@ -1,4 +1,5 @@
 import "server-only";
+import { DISCORD_TIMEOUT_MS } from "@/lib/discord";
 import type { ShowcaseMessage } from "@/lib/showcase-post";
 
 // The bot acting in the community server as itself, with DISCORD_BOT_TOKEN: handing out
@@ -19,6 +20,7 @@ const TRIES = 4;
 export async function bot(path: string, init: RequestInit = {}): Promise<Response> {
   for (let attempt = 1; ; attempt++) {
     const res = await fetch(`${API}${path}`, {
+      signal: AbortSignal.timeout(DISCORD_TIMEOUT_MS),
       ...init,
       headers: { Authorization: `Bot ${token()}`, "Content-Type": "application/json", ...init.headers },
     });

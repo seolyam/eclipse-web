@@ -86,7 +86,7 @@ describe("the daily Linked Roles run", () => {
       const gone = players.filter((p) => renews(p) && p.renew === "gone");
       const pushed = players.filter((p) => (!renews(p) || p.renew === "ok") && p.push === "ok");
       expect(db.filter((d) => d.startsWith("forget"))).toEqual(gone.map((p) => `forget ${p.id}`));
-      expect(done).toEqual({ pushed: pushed.length, forgotten: gone.length });
+      expect(done).toEqual({ pushed: pushed.length, forgotten: gone.length, failed: players.length - pushed.length - gone.length });
       // The app's secret goes to the token endpoint alone, a player's token never into a body it does not belong in.
       for (const c of calls) {
         if (!c.url.endsWith("/oauth2/token")) expect(c.body).not.toMatch(/client-secret|held-|renew-/);

@@ -72,7 +72,9 @@ async function token(app: string, grant: Record<string, string>): Promise<Tokens
   });
   if (!res.ok) {
     const { error } = (await res.json().catch(() => ({}))) as { error?: string };
-    return res.status === 400 && error === "invalid_grant" ? "revoked" : "failed";
+    if (res.status === 400 && error === "invalid_grant") return "revoked";
+    console.error("Discord gave no Linked Roles token:", res.status, error ?? "");
+    return "failed";
   }
   const body = (await res.json()) as { access_token: string; refresh_token: string; expires_in: number };
   return {
@@ -132,11 +134,12 @@ async function syncPlayer(app: string, link: DiscordLink, now: number): Promise<
 }
 
 /** The daily run: every connected player's current numbers, to Discord. One failing stops nobody else's. */
-export async function syncLinkedRoles(now = Date.now()): Promise<{ pushed: number; forgotten: number }> {
-  if (!linkedRolesConfigured()) return { pushed: 0, forgotten: 0 };
+export async function syncLinkedRoles(now = Date.now()): Promise<{ pushed: number; forgotten: number; failed: number }> {
+  if (!linkedRolesConfigured()) return { pushed: 0, forgotten: 0, failed: 0 };
   const app = await applicationId();
   let pushed = 0;
   let forgotten = 0;
+  let failed = 0;
   for (const link of await discordLinks()) {
     const result = await syncPlayer(app, link, now).catch((error: unknown) => {
       console.error("A player's Linked Roles refresh failed:", error);
@@ -144,6 +147,7 @@ export async function syncLinkedRoles(now = Date.now()): Promise<{ pushed: numbe
     });
     if (result === "pushed") pushed++;
     if (result === "forgotten") forgotten++;
+    if (result === "failed") failed++;
   }
-  return { pushed, forgotten };
+  return { pushed, forgotten, failed };
 }

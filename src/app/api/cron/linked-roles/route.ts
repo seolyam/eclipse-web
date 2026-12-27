@@ -8,5 +8,8 @@ export async function GET(request: Request) {
   if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
     return new Response(null, { status: 401 });
   }
-  return Response.json(await syncLinkedRoles());
+  const done = await syncLinkedRoles();
+  // One player failing is theirs, and is tried again tomorrow. Everyone failing is ours, such
+  // as an app secret that was reset, so the scheduler's log shows it.
+  return Response.json(done, { status: done.failed && !done.pushed ? 500 : 200 });
 }

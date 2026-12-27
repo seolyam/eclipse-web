@@ -9,7 +9,15 @@ vi.mock("next/server", () => ({ after: (task: () => unknown) => void later.push(
 const settle = () => Promise.all(later.splice(0));
 
 let pick: { post: OutfitPost; votes: number } | null = null;
-vi.mock("@/lib/data", () => ({ repository: { lookOfTheWeek: async () => pick } }));
+let databaseDown = false;
+vi.mock("@/lib/data", () => ({
+  repository: {
+    lookOfTheWeek: async (on?: { failure: string }) => {
+      if (databaseDown && on?.failure === "throw") throw new Error("look_of_the_week: timeout");
+      return databaseDown ? null : pick;
+    },
+  },
+}));
 
 // The role's own tests cover Discord; here only who is crowned.
 const crowned: (string | null)[] = [];
@@ -34,6 +42,8 @@ vi.mock("@/lib/data/admin", () => ({
 
 const { GET } = await import("./route");
 const { siteUrl } = await import("@/lib/site");
+const { pace } = await import("@/lib/discord");
+pace.retryMs = 1;
 
 const HOOK = "https://discord.test/api/webhooks/1/secret";
 const post: OutfitPost = {
@@ -59,6 +69,7 @@ const call = (auth?: string) =>
 
 beforeEach(() => {
   pick = null;
+  databaseDown = false;
   sent.length = 0;
   crowned.length = 0;
   rolesFail = false;
@@ -211,6 +222,31 @@ describe("the weekly Discord post", () => {
     pick = { post, votes: 4 };
     expect(await (await call("Bearer cron-secret")).json()).toEqual({ posted: true, id: post.id });
     expect(order[0]).toBe("post");
+  });
+
+  it("counts one upvote as one upvote", async () => {
+    pick = { post, votes: 1 };
+    await call("Bearer cron-secret");
+    expect((sent[0].body.embeds as { description: string }[])[0].description).toContain("with 1 upvote, by");
+  });
+
+  it("takes no role back and fails when the database cannot answer, which is not a quiet week", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    databaseDown = true;
+    expect((await call("Bearer cron-secret")).status).toBe(500);
+    await settle();
+    expect(crowned).toEqual([]);
+    expect(recorded).toBe(0);
+    expect(sent).toEqual([]);
+  });
+
+  it("gets the post out through a rate limit and an outage: there is no other run this week", async () => {
+    const answers = [Response.json({ retry_after: 0.001 }, { status: 429 }), new Response("", { status: 503 }), new Response("", { status: 503 })];
+    let posts = 0;
+    vi.stubGlobal("fetch", async () => (posts++, answers.shift() ?? new Response(null, { status: 204 })));
+    pick = { post, votes: 4 };
+    expect(await (await call("Bearer cron-secret")).json()).toEqual({ posted: true, id: post.id });
+    expect(posts).toBe(4);
   });
 
   it("reports a refused post as a failure, so the scheduler's log shows it", async () => {

@@ -222,7 +222,7 @@ export interface Repository {
   filterValues(): Promise<FilterValues>;
   getOutfit(id: string): Promise<OutfitPost | null>;
   /** The most upvoted of the looks posted in the last seven days, once at least five were; otherwise null. */
-  lookOfTheWeek(): Promise<{ post: OutfitPost; votes: number } | null>;
+  lookOfTheWeek(on?: { failure: "nothing" | "throw" }): Promise<{ post: OutfitPost; votes: number } | null>;
   /** A creator's public page. Null for an unknown id or someone with no public name. */
   getCreator(id: string): Promise<Creator | null>;
   searchIndex(): Promise<SearchEntry[]>;

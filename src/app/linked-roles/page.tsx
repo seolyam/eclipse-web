@@ -28,7 +28,13 @@ export default async function LinkedRolesPage({ searchParams }: Props) {
         </p>
       )}
       <p className="text-sm text-ink-dim">{t("lead")}</p>
-      {on ? (
+      {on && note === "noAccount" ? (
+        // Connecting again would only end here again: the account comes first.
+        <a className="btn btn--primary self-start" href="/auth/login?provider=discord&next=/linked-roles">
+          <Icon id="i-discord" />
+          <span>{t("signIn")}</span>
+        </a>
+      ) : on ? (
         // A plain link: the route answers with a redirect to Discord, not a page.
         <a className="btn btn--primary self-start" href="/api/discord/linked-roles">
           <Icon id="i-discord" />

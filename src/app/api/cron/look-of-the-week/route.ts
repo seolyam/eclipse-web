@@ -1,7 +1,7 @@
 import { after } from "next/server";
 import { repository } from "@/lib/data";
 import { adminConfigured, recordLookOfTheWeek } from "@/lib/data/admin";
-import { AMBER, plain } from "@/lib/discord";
+import { AMBER, plain, postWebhook } from "@/lib/discord";
 import { crownLookOfTheWeek } from "@/lib/discord-roles";
 import { wearIt } from "@/lib/look-feed";
 import { siteUrl } from "@/lib/site";
@@ -31,7 +31,14 @@ export async function GET(request: Request) {
     return new Response(null, { status: 401 });
   }
   const hook = process.env.DISCORD_WEBHOOK_URL;
-  const pick = await repository.lookOfTheWeek();
+  // A database that cannot answer is not a quiet week: nobody loses the role over it, and the
+  // failed run shows in the scheduler's log.
+  const read = await repository.lookOfTheWeek({ failure: "throw" }).then((pick) => ({ pick }), (error: unknown) => {
+    console.error("The Look of the Week could not be read:", error);
+    return null;
+  });
+  if (!read) return Response.json({ posted: false }, { status: 500 });
+  const { pick } = read;
   // Registered here so a quiet week or a refused post still moves the roles.
   after(() => roles(pick?.post.id ?? null));
   if (!hook || !pick) return Response.json({ posted: false });
@@ -39,28 +46,16 @@ export async function GET(request: Request) {
   const { post, votes } = pick;
   const url = `${siteUrl}/community-gallery/${post.id}`;
   const by = post.author ? `, by ${plain(post.author)}` : "";
-  const res = await fetch(hook, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      // A look's title or a name must never ping @everyone or anyone else.
-      allowed_mentions: { parse: [] },
-      embeds: [{
-        title: post.title.slice(0, 256),
-        url,
-        description: wearIt(
-          `The most upvoted of the looks posted in the last seven days, with ${votes.toLocaleString("en-US")} upvotes${by}.`,
-          post.code,
-        ),
-        color: AMBER,
-        ...(post.gallery.length ? { image: { url: `${url}/cover` } } : {}),
-        footer: { text: "Look of the week" },
-      }],
-    }),
-  });
-  if (!res.ok) {
-    console.error("Discord refused the look of the week:", res.status, await res.text());
-    return Response.json({ posted: false }, { status: 502 });
-  }
+  const upvotes = `${votes.toLocaleString("en-US")} ${votes === 1 ? "upvote" : "upvotes"}`;
+  // Nothing runs this again before next Monday, so it waits out more than other posts do.
+  const posted = await postWebhook(hook, [{
+    title: post.title.slice(0, 256),
+    url,
+    description: wearIt(`The most upvoted of the looks posted in the last seven days, with ${upvotes}${by}.`, post.code),
+    color: AMBER,
+    ...(post.gallery.length ? { image: { url: `${url}/cover` } } : {}),
+    footer: { text: "Look of the week" },
+  }], { tries: 5, maxWaitMs: 30_000 });
+  if (!posted) return Response.json({ posted: false }, { status: 502 });
   return Response.json({ posted: true, id: post.id });
 }

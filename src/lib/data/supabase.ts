@@ -268,10 +268,12 @@ export const supabaseRepository: Repository = {
     if (error) throw new Error(error.message);
     return data ? toPost(data as unknown as OutfitRow) : null;
   },
-  async lookOfTheWeek() {
+  async lookOfTheWeek({ failure } = { failure: "nothing" }) {
     const db = await createServerSupabase();
     const { data, error } = await db.rpc("look_of_the_week");
-    // An extra on the home page: a failure here leaves the section out, not the page.
+    // An extra on the home page: a failure here leaves the section out, not the page. The
+    // weekly run must not take one for a quiet week, so it asks to be told.
+    if (error && failure === "throw") throw new Error(`look_of_the_week: ${error.message}`);
     if (error) {
       console.error("Look of the week failed:", error.message);
       return null;
