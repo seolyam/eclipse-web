@@ -591,6 +591,22 @@ describe("asking for a look's code", () => {
     expect(edits[0]).toMatchObject({ method: "POST", body: { content: "That is not a code.", flags: 64 } });
   });
 
+  it("sends a note to the sender alone after the change everyone sees, in time or late", async () => {
+    codeAnswer = { ...added, note: { content: "Sign in.", flags: 64, allowed_mentions: { parse: [] } } };
+    // Discord may not have made the answer yet, which the note is sent through.
+    editReplies = [new Response("{}", { status: 404 })];
+    expect(await (await send(press(5, "code:save:1:2"))).json()).toEqual(added);
+    await Promise.all(pending);
+    expect(edits.map((e) => [e.method, e.body.content])).toEqual([["POST", "Sign in."], ["POST", "Sign in."]]);
+    expect(edits[1].body.flags).toBe(64);
+
+    edits.length = pending.length = 0;
+    slowMs = 80;
+    expect(await (await send(press(5, "code:save:1:2"))).json()).toEqual({ type: 6 });
+    await Promise.all(pending);
+    expect(edits.map((e) => [e.method, e.body.content])).toEqual([["PATCH", "Here is the code."], ["POST", "Sign in."]]);
+  });
+
   it("answers a button or a form it does not know, privately", async () => {
     for (const [type, id] of [[3, "other:1"], [5, "other:1"], [5, "mod:keep:look:1"]] as const) {
       const body = await (await send(press(type, id))).json();

@@ -5,7 +5,7 @@ import { withPaste, withPastesOf } from "@/lib/pasted-code";
 import { SHOWCASE_CHANNEL, codeFor, codeIn, images, lookWithCode, showcaseLook, type NoLook, type ShowcaseLook, type ShowcaseMessage } from "@/lib/showcase-post";
 import { siteUrl } from "@/lib/site";
 import { say, type Interaction, type Reply } from "./reply";
-import { addShowcaseLook, moderates } from "./showcase-look";
+import { addShowcaseLook, claimNote, moderates } from "./showcase-look";
 import { translator, type T } from "./t";
 
 // "Add to Community Gallery" on a #showcase post's right-click menu: what
@@ -24,6 +24,10 @@ function lookFrom(target: ShowcaseMessage, code: ShowcaseMessage, around: Showca
 
 /** The look a post became, now ("fresh") or before, or what to tell the person who asked. */
 export type AddedPost = { look: string; fresh: boolean } | { refused: Reply };
+
+/** The sign-in note for a look its own player just added. Null for a moderator, or a look that was already there. */
+export const noteFor = async (added: { look: string; fresh: boolean }, post: ShowcaseMessage, interaction: Interaction, t: T) =>
+  added.fresh && interaction.member?.user.id === post.author.id ? claimNote(added.look, t) : null;
 
 // The post itself, or the same code published on the site or from another post: the
 // database answers one public look per code with the look already there.
@@ -67,5 +71,7 @@ export async function addToWardrobe(interaction: Interaction, t: T = translator(
   }
   const added = await addPost(clicked, interaction, t);
   if ("refused" in added) return added.refused;
+  const note = await noteFor(added, clicked, interaction, t);
+  if (note) return note;
   return say(t(added.fresh ? "bot.add.added" : "bot.add.already", { url: `${siteUrl}/community-gallery/${added.look}` }));
 }

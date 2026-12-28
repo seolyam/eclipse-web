@@ -1,5 +1,7 @@
 import { NO_MENTIONS, type Embed } from "@/lib/discord";
 import type { ShowcaseAttachment, ShowcaseMessage } from "@/lib/showcase-post";
+import { siteUrl } from "@/lib/site";
+import type { T } from "./t";
 
 // What Discord sends the bot, and what the bot answers.
 
@@ -55,6 +57,8 @@ export const UPDATE = 7;
 export interface ClickAnswer {
   type: typeof MESSAGE | typeof UPDATE;
   data: Reply;
+  /** After a change everyone sees: a private message to the person who clicked. */
+  note?: Reply;
 }
 
 /** A form opened by a click. Discord takes one only as the click's immediate answer. */
@@ -64,6 +68,13 @@ export interface Form {
   title: string;
   components: unknown[];
 }
+
+/** One link button under a message. */
+export const linkButton = (label: string, url: string) => [{ type: 1, components: [{ type: 2, style: 5, label, url }] }];
+
+/** Signing in ends on the look itself, where the site's own buttons for it are. */
+export const signInFor = (look: string, t: T) =>
+  linkButton(t("bot.look.signIn"), `${siteUrl}/auth/login?provider=discord&next=${encodeURIComponent(`/community-gallery/${look}`)}`);
 
 /** A short answer only the asker sees. */
 export const say = (content: string): Reply => ({ content, flags: EPHEMERAL, allowed_mentions: NO_MENTIONS });

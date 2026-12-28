@@ -50,7 +50,8 @@ vi.mock("@/lib/data/compress", () => ({
 }));
 const announced: string[] = [];
 vi.mock("@/lib/look-feed", () => ({ announceLook: async (look: { id: string }) => void announced.push(look.id) }));
-vi.mock("@/lib/data", () => ({ repository: { getOutfit: async (id: string) => ({ id }) } }));
+let hasAccount = true;
+vi.mock("@/lib/data", () => ({ repository: { getOutfit: async (id: string) => ({ id, sharedOnDiscord: !hasAccount }) } }));
 
 const { askForCode, codeForm, saveCode } = await import("./ask-code");
 const { SHOWCASE_CHANNEL } = await import("@/lib/showcase-post");
@@ -104,6 +105,7 @@ const submit = (code: string, title = "", asker = PLAYER, over: Partial<Interact
 
 beforeEach(() => {
   configured = true;
+  hasAccount = true;
   alreadyLook = null;
   turn = "ok";
   racedTo = null;
@@ -228,6 +230,16 @@ describe("the code its player gives", () => {
     expect(answer.data.content).toContain(`${siteUrl}/community-gallery/${look.id}`);
     expect(JSON.stringify(answer.data.components)).not.toContain("code:add");
     expect(answer.data.allowed_mentions).toEqual({ parse: [] });
+  });
+
+  it("invites a player with no account to sign in for the look, and nobody else", async () => {
+    expect((await saveCode(submit(CODE))).note).toBeUndefined();
+    hasAccount = false;
+    const { data, note } = await saveCode(submit(CODE));
+    expect(JSON.stringify(data)).not.toContain("/auth/login");
+    expect(note!.flags).toBe(64);
+    expect(JSON.stringify(note!.components)).toContain("/auth/login?provider=discord");
+    expect((await saveCode(submit(CODE, "", ASKER, { member: who(ASKER, MANAGE_MESSAGES) }))).note).toBeUndefined();
   });
 
   it("takes a code too long for the box as a text file, with or without a cut paste beside it", async () => {

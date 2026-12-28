@@ -63,9 +63,12 @@ async function finish(interaction: Interaction, reply: Reply) {
 const failed = (interaction: Interaction): Reply =>
   ({ content: translator(interaction.locale)("bot.failed"), flags: EPHEMERAL, allowed_mentions: { parse: [] } });
 
-/** A private message after the fact, for a slow click whose answer is not a change to its message. */
-const followUp = (interaction: Interaction, reply: Reply) =>
-  deliver(interaction, "POST", "", { ...reply, flags: EPHEMERAL }, false);
+/**
+ * A private message after the fact: a slow click whose answer is not a change to its message, or
+ * the note that goes with a change. Right after an answer in time, Discord may not know it yet.
+ */
+const followUp = (interaction: Interaction, reply: Reply, again404 = false) =>
+  deliver(interaction, "POST", "", { ...reply, flags: EPHEMERAL }, again404);
 
 /** A clicked button, or a form it opened. Same three seconds, same "thinking" when slower. */
 async function click(interaction: Interaction): Promise<Response> {
@@ -83,15 +86,20 @@ async function click(interaction: Interaction): Promise<Response> {
     })
     : Promise.resolve(broke);
   const inTime = await Promise.race([work, sleep(timing.inlineMs).then(() => null)]);
-  if (inTime) return Response.json(inTime);
+  if (inTime) {
+    const { note, ...first } = inTime;
+    if (note) after(() => followUp(interaction, note, true));
+    return Response.json(first);
+  }
 
   // A look button's answer, or a copied code, is a new private message too, so it waits the same way.
   const asks = opensMessage(id) || isLookButton(id) || copiesCode(id);
   after(async () => {
-    const { type, data } = await work;
+    const { type, data, note } = await work;
     // A change goes to the message clicked; anything else must not overwrite it.
     if (asks || type !== MESSAGE) await finish(interaction, data);
     else await followUp(interaction, data);
+    if (note) await followUp(interaction, note);
   });
   return Response.json(asks ? { type: DEFERRED, data: { flags: EPHEMERAL } } : { type: DEFERRED_UPDATE });
 }

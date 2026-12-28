@@ -42,7 +42,18 @@ vi.mock("@/lib/data/compress", () => ({
 }));
 const announced: string[] = [];
 vi.mock("@/lib/look-feed", () => ({ announceLook: async (post: { id: string }) => void announced.push(post.id) }));
-vi.mock("@/lib/data", () => ({ repository: { getOutfit: async (id: string) => ({ id }) } }));
+let hasAccount = true;
+let claimBreaks = false;
+let reads = 0;
+vi.mock("@/lib/data", () => ({
+  repository: {
+    getOutfit: async (id: string) => {
+      // The first read is for the announcement, the second for who the look belongs to.
+      if (++reads > 1 && claimBreaks) throw new Error("no answer");
+      return { id, sharedOnDiscord: !hasAccount };
+    },
+  },
+}));
 
 const { addToWardrobe } = await import("./add-to-wardrobe");
 const { SHOWCASE_CHANNEL } = await import("@/lib/showcase-post");
@@ -76,6 +87,9 @@ const click = (message: ShowcaseMessage, asker = PLAYER, permissions = "0", chan
 
 beforeEach(() => {
   configured = true;
+  hasAccount = true;
+  claimBreaks = false;
+  reads = 0;
   alreadyLook = null;
   racedTo = null;
   history = [];
@@ -115,6 +129,22 @@ describe("Add to Community Gallery", () => {
     const file = { url: "https://cdn.discordapp.com/attachments/1/2/message.txt", content_type: "text/plain" };
     await addToWardrobe(click(post({ content: "", attachments: [file] }), STRANGER));
     expect(downloaded).toEqual([]);
+  });
+
+  it("invites a player with no account to sign in for the look, and nobody else", async () => {
+    hasAccount = false;
+    const mine = await addToWardrobe(click(post()));
+    expect(mine.content).toContain(`/community-gallery/${imported[0].id}`);
+    expect(JSON.stringify(mine.components)).toContain("/auth/login?provider=discord");
+    expect((await addToWardrobe(click(post(), STRANGER, String(1 << 13)))).components).toBeUndefined();
+    hasAccount = true;
+    expect((await addToWardrobe(click(post()))).components).toBeUndefined();
+  });
+
+  it("still says the look was added when it cannot tell whose it is", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    claimBreaks = true;
+    expect((await addToWardrobe(click(post()))).content).toContain(`/community-gallery/${imported[0].id}`);
   });
 
   it("lets a moderator add someone else's post", async () => {

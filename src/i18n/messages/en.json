@@ -208,7 +208,8 @@
         "noPicture": "it has no screenshot of the player's own"
       },
       "badShot": "A screenshot in this post could not be read. Try again.",
-      "added": "Added to the Community Gallery: {url}"
+      "added": "Added to the Community Gallery: {url}",
+      "claim": "Sign in once with this Discord account and the look becomes yours: it goes on your profile, and you can make it private or delete it."
     },
     "card": {
       "text": "Want to wear this look? Copy its code and paste it in Eclipse.",
@@ -216,7 +217,8 @@
       "add": "Add to Community Gallery",
       "paste": "Copy this code and paste it in Eclipse:",
       "long": "This code is too long to show here. Copy it from the post itself.",
-      "gone": "That post is gone, or no longer has a code."
+      "gone": "That post is gone, or no longer has a code.",
+      "more": "See more looks"
     },
     "ask": {
       "off": "Asking for codes is not switched on yet.",
