@@ -9,8 +9,12 @@ export const AMBER = 0xf2a93b;
 
 export const NO_MENTIONS = { parse: [] as string[] };
 
-/** Discord shows a code block with a copy button; past this, the site is the place to copy it. */
-const MAX_CODE = 1000;
+/**
+ * Discord shows a code block with a copy button; past this, the site is the place to copy it.
+ * Looks made with Eclipse 2.0.0 run a little over a thousand letters. A plain message holds
+ * 2,000 in all, and the bot's answer to "Ask for the code" has its own words beside the code.
+ */
+const MAX_CODE = 1500;
 
 /**
  * A look's code as a block Discord gives a copy button. Null when it is too long to

@@ -253,6 +253,17 @@ describe("the code its player gives", () => {
     expect(imported[0].code).toBe(CODE);
   });
 
+  it("answers with the longest code and title inside a message's 2,000 letters", async () => {
+    const { codeBlock } = await import("@/lib/discord");
+    const { default: en } = await import("@/i18n/messages/en.json");
+    const { default: ru } = await import("@/i18n/messages/ru.json");
+    const longest = codeBlock("A".repeat(1500))!;
+    for (const words of [en.bot.ask.added, ru.bot.ask.added]) {
+      // Every letter of a title may need a backslash, and a look's address is under 100.
+      expect(words.length + 80 * 2 + 100 + 1 + longest.length).toBeLessThanOrEqual(2000);
+    }
+  });
+
   it("takes a title of the player's own", async () => {
     await saveCode(submit(CODE, "  Warden of the North "));
     expect(imported[0].title).toBe("Warden of the North");
