@@ -7,6 +7,9 @@ import { download } from "@/lib/discord-bot";
 import { announceLook } from "@/lib/look-feed";
 import { smallOf, thumbOf } from "@/lib/screenshots";
 import type { ShowcaseLook } from "@/lib/showcase-post";
+import { siteUrl } from "@/lib/site";
+import { say, signInFor, type Reply } from "./reply";
+import type { T } from "./t";
 
 // What "Add to Community Gallery" and "Ask for the code" share: who may act for a post's
 // player, and writing the look a post makes.
@@ -68,4 +71,19 @@ export async function addShowcaseLook(look: ShowcaseLook): Promise<Added> {
   const post = await repository.getOutfit(id);
   if (post) await announceLook(post).catch(() => {});
   return { status: "added", id };
+}
+
+/**
+ * What a player who just added their own look hears when no account holds it yet: signing in
+ * with the same Discord account makes it theirs. Null when it is theirs already, and when that
+ * cannot be read: the look is added either way.
+ */
+export async function claimNote(look: string, t: T): Promise<Reply | null> {
+  const post = await repository.getOutfit(look).catch((error: unknown) => {
+    console.error("Could not read who a new look belongs to:", error);
+    return null;
+  });
+  if (!post?.sharedOnDiscord) return null;
+  const added = t("bot.add.added", { url: `${siteUrl}/community-gallery/${look}` });
+  return { ...say(`${added}\n${t("bot.add.claim")}`), components: signInFor(look, t) };
 }

@@ -7,8 +7,8 @@ import { CODE_MAX } from "@/lib/limits";
 import { withPaste } from "@/lib/pasted-code";
 import { SHOWCASE_CHANNEL, codeIn, type ShowcaseMessage } from "@/lib/showcase-post";
 import { siteUrl } from "@/lib/site";
-import { addPost } from "./add-to-wardrobe";
-import { MESSAGE, UPDATE, say, type ClickAnswer, type Interaction } from "./reply";
+import { addPost, noteFor } from "./add-to-wardrobe";
+import { MESSAGE, UPDATE, linkButton, say, type ClickAnswer, type Interaction } from "./reply";
 import { translator, type T } from "./t";
 
 // The bot's small reply under a #showcase post that holds a code. Since Eclipse 2.0.0 a code
@@ -101,11 +101,15 @@ export async function cardButton(interaction: Interaction): Promise<ClickAnswer>
     const code = await wearable(post);
     if (!code) return privately(t("bot.card.gone"));
     const block = codeBlock(code);
-    return privately(block ? `${t("bot.card.paste")}\n${block}` : t("bot.card.long"));
+    const text = block ? `${t("bot.card.paste")}\n${block}` : t("bot.card.long");
+    // Whoever copies one look is the likeliest to want another.
+    return { type: MESSAGE, data: { ...say(text), components: linkButton(t("bot.card.more"), `${siteUrl}/community-gallery`) } };
   }
 
   const added = await addPost(post, interaction, t);
   if ("refused" in added) return { type: MESSAGE, data: added.refused };
   // Everyone reads the card, so it stays in the server's language.
-  return { type: UPDATE, data: { ...card(id, added.look, translator(interaction.guild_locale)), allowed_mentions: NO_MENTIONS } };
+  const changed: ClickAnswer = { type: UPDATE, data: { ...card(id, added.look, translator(interaction.guild_locale)), allowed_mentions: NO_MENTIONS } };
+  const note = await noteFor(added, post, interaction, t);
+  return note ? { ...changed, note } : changed;
 }

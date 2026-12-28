@@ -5,8 +5,8 @@ import { botConfigured, messageOf, messagesAfter, messagesBefore, replyTo } from
 import { readPaste, withPaste, withPastesOf } from "@/lib/pasted-code";
 import { SHOWCASE_CHANNEL, codeFor, codeIn, images, lookWithCode, type ShowcaseMessage } from "@/lib/showcase-post";
 import { siteUrl } from "@/lib/site";
-import { EPHEMERAL, FORM, MESSAGE, UPDATE, say, type ClickAnswer, type Form, type Interaction, type Reply } from "./reply";
-import { addShowcaseLook, moderates } from "./showcase-look";
+import { EPHEMERAL, FORM, MESSAGE, UPDATE, linkButton, say, type ClickAnswer, type Form, type Interaction, type Reply } from "./reply";
+import { addShowcaseLook, claimNote, moderates } from "./showcase-look";
 import { translator, type T } from "./t";
 
 // "Ask for the code" on a #showcase picture that came without one. The bot replies under the
@@ -157,12 +157,15 @@ export async function saveCode(interaction: Interaction): Promise<ClickAnswer> {
   const text = added.status === "added"
     ? tm("bot.ask.added", { title: plain(made.look.title), url })
     : tm("bot.add.already", { url });
+  const own = added.status === "added" && interaction.member?.user.id === player;
+  const note = own ? await claimNote(added.id, t) : null;
   return {
     type: UPDATE,
     data: {
       content: [text, codeBlock(made.look.code)].filter(Boolean).join("\n"),
-      components: [{ type: 1, components: [{ type: 2, style: 5, label: tm("bot.look.open"), url }] }],
+      components: linkButton(tm("bot.look.open"), url),
       allowed_mentions: NO_MENTIONS,
     },
+    ...(note ? { note } : {}),
   };
 }

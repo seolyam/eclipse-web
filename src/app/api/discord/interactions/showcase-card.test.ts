@@ -23,7 +23,9 @@ vi.mock("@/lib/data/compress", () => ({
   compressScreenshot: async () => ({ full: Buffer.from("f"), thumb: Buffer.from("t"), small: Buffer.from("s") }),
 }));
 vi.mock("@/lib/look-feed", () => ({ announceLook: async () => {} }));
-vi.mock("@/lib/data", () => ({ repository: { getOutfit: async (id: string) => ({ id }) } }));
+/** Whether the look's player has signed in on the site, so it is theirs already. */
+let hasAccount = true;
+vi.mock("@/lib/data", () => ({ repository: { getOutfit: async (id: string) => ({ id, sharedOnDiscord: !hasAccount }) } }));
 
 let channel: ShowcaseMessage[] | null = [];
 /** Posts Discord refuses a reply under. */
@@ -81,6 +83,7 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   configured = true;
   fileBreaks = false;
+  hasAccount = true;
   byMessage = {};
   byCode = {};
   channel = [];
@@ -166,7 +169,33 @@ describe("a card's buttons", () => {
     expect(type).toBe(4);
     expect(data.flags).toBe(64);
     expect(data.content!.endsWith(`\n\`\`\`\n${CODE}\n\`\`\``)).toBe(true);
+    // Whoever wants a look is one click from the others.
+    expect(buttons(data.components)).toEqual([{ type: 2, style: 5, label: "See more looks", url: `${siteUrl}/community-gallery` }]);
     expect((await cardButton(press(`card:copy:${id(1)}`, STRANGER, "0", "ru"))).data.content).toContain("Скопируйте");
+  });
+
+  it("invites a player with no account to sign in for the look, and nobody else", async () => {
+    channel = [post(1)];
+    hasAccount = false;
+    const { type, data, note } = await cardButton(press(`card:add:${id(1)}`));
+    // The card everyone reads stays as it is for any other look.
+    expect(type).toBe(7);
+    expect(JSON.stringify(data)).not.toContain("/auth/login");
+    const url = buttons(data.components)[1].url!;
+    expect(note).toMatchObject({ flags: 64, allowed_mentions: { parse: [] } });
+    expect(note!.content).toContain(url);
+    expect(buttons(note!.components)[0]).toMatchObject({
+      style: 5, url: `${siteUrl}/auth/login?provider=discord&next=${encodeURIComponent(url.slice(siteUrl.length))}`,
+    });
+
+    // A moderator who adds it cannot sign in for its player.
+    expect((await cardButton(press(`card:add:${id(1)}`, STRANGER, String(1 << 13)))).note).toBeUndefined();
+    hasAccount = true;
+    expect((await cardButton(press(`card:add:${id(1)}`))).note).toBeUndefined();
+    // Already in the Gallery, maybe as somebody else's.
+    hasAccount = false;
+    byMessage = { [id(1)]: LOOK };
+    expect((await cardButton(press(`card:add:${id(1)}`))).note).toBeUndefined();
   });
 
   it("add the look for its player or a moderator, credited to the player, and the card then opens it", async () => {

@@ -4,8 +4,7 @@ import { adminConfigured, discordSendToGame, discordVote } from "@/lib/data/admi
 import { plain } from "@/lib/discord";
 import { cleanSetName } from "@/lib/game-sync/wire";
 import { CODE_MAX } from "@/lib/limits";
-import { siteUrl } from "@/lib/site";
-import { MESSAGE, say, type ClickAnswer, type Interaction } from "./reply";
+import { MESSAGE, say, signInFor, type ClickAnswer, type Interaction } from "./reply";
 import { translator, type T } from "./t";
 
 // Upvote and Send to game under the bot's look replies (/look). Each acts as the site
@@ -40,11 +39,7 @@ export async function lookButton(interaction: Interaction): Promise<ClickAnswer>
   // Only what a visitor can see: a public look.
   const post = await repository.getOutfit(id);
   if (!post) return privately(t("bot.look.notFound"));
-  // Signing in ends on the look itself, where the same two buttons are.
-  const signIn = `${siteUrl}/auth/login?provider=discord&next=${encodeURIComponent(`/community-gallery/${id}`)}`;
-  const needAccount = () => privately(t("bot.look.needAccount"), [
-    { type: 1, components: [{ type: 2, style: 5, label: t("bot.look.signIn"), url: signIn }] },
-  ]);
+  const needAccount = () => privately(t("bot.look.needAccount"), signInFor(id, t));
 
   if (verb === "send") {
     // A look published before CODE_MAX may be too large for a set, as on the site.
