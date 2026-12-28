@@ -26,6 +26,8 @@ export interface ShowcaseMessage {
   /** What the bot's own posts say is here, a look's code included. */
   embeds?: { description?: string }[];
   message_reference?: { message_id?: string };
+  /** The rows of buttons under it, on a message a bot sent. */
+  components?: { components?: { custom_id?: string }[] }[];
   /** The picture inside its code, as a data: address, when the code came in a text file (pasted-code.ts). */
   carried?: string;
 }

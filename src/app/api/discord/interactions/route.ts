@@ -5,6 +5,7 @@ import { EPHEMERAL, answer, isQuiet, quickReply, suggest, timing, type Interacti
 import { isLookButton, lookButton } from "./look-buttons";
 import { isModeration, moderate, opensMessage } from "./moderate";
 import { MESSAGE, type ClickAnswer } from "./reply";
+import { cardButton, copiesCode, isCard } from "./showcase-card";
 import { translator } from "./t";
 import { verifyDiscord } from "./verify";
 
@@ -74,7 +75,7 @@ async function click(interaction: Interaction): Promise<Response> {
   const broke: ClickAnswer = { type: MESSAGE, data: failed(interaction) };
   const act = interaction.type === SUBMIT
     ? (isCodeForm(id) ? saveCode : null)
-    : isModeration(id) ? moderate : isLookButton(id) ? lookButton : null;
+    : isModeration(id) ? moderate : isLookButton(id) ? lookButton : isCard(id) ? cardButton : null;
   const work = act
     ? act(interaction).catch((error) => {
       console.error("A Discord button failed:", error);
@@ -84,8 +85,8 @@ async function click(interaction: Interaction): Promise<Response> {
   const inTime = await Promise.race([work, sleep(timing.inlineMs).then(() => null)]);
   if (inTime) return Response.json(inTime);
 
-  // A look button's answer is a new private message too, so it waits the same way.
-  const asks = opensMessage(id) || isLookButton(id);
+  // A look button's answer, or a copied code, is a new private message too, so it waits the same way.
+  const asks = opensMessage(id) || isLookButton(id) || copiesCode(id);
   after(async () => {
     const { type, data } = await work;
     // A change goes to the message clicked; anything else must not overwrite it.

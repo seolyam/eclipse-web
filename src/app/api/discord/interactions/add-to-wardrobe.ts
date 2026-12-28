@@ -22,25 +22,21 @@ function lookFrom(target: ShowcaseMessage, code: ShowcaseMessage, around: Showca
   return made.ok ? made : { ok: false, why: made.why === "code" ? "badCode" : "noPicture" };
 }
 
+/** The look a post became, now ("fresh") or before, or what to tell the person who asked. */
+export type AddedPost = { look: string; fresh: boolean } | { refused: Reply };
+
 // The post itself, or the same code published on the site or from another post: the
 // database answers one public look per code with the look already there.
-export async function addToWardrobe(interaction: Interaction, t: T = translator(interaction.locale)): Promise<Reply> {
-  const already = (look: string) => say(t("bot.add.already", { url: `${siteUrl}/community-gallery/${look}` }));
-  if (!adminConfigured() || !botConfigured()) return say(t("bot.add.off"));
-  const data = interaction.data;
-  const clicked = data?.target_id ? data.resolved?.messages?.[data.target_id] : undefined;
-  if (!clicked) return say(t("bot.add.noPost"));
-  if ((interaction.channel_id ?? clicked.channel_id) !== SHOWCASE_CHANNEL) {
-    return say(t("bot.add.wrongChannel", { channel: `<#${SHOWCASE_CHANNEL}>` }));
-  }
+export async function addPost(clicked: ShowcaseMessage, interaction: Interaction, t: T): Promise<AddedPost> {
+  const refused = (text: string): AddedPost => ({ refused: say(text) });
   if (interaction.member?.user.id !== clicked.author.id && !moderates(interaction.member?.permissions)) {
-    return say(t("bot.add.notYours"));
+    return refused(t("bot.add.notYours"));
   }
   const target = await withPaste(clicked);
   const coded = codeIn(target.content) !== null;
-  if (!coded && !images(target).length) return say(t("bot.add.noCode"));
+  if (!coded && !images(target).length) return refused(t("bot.add.noCode"));
   const existing = await lookOfMessage(target.id);
-  if (existing) return already(existing);
+  if (existing) return { look: existing, fresh: false };
 
   // Players often send the code and its picture as two posts, in either order, so when one
   // half is missing here, read both sides.
@@ -50,14 +46,26 @@ export async function addToWardrobe(interaction: Interaction, t: T = translator(
   };
   const around = coded && images(target).length ? [] : await read();
   const code = coded ? target : codeFor(target, around);
-  if (!code) return say(t("bot.add.noCode"));
+  if (!code) return refused(t("bot.add.noCode"));
   const other = code === target ? null : await lookOfMessage(code.id);
-  if (other) return already(other);
+  if (other) return { look: other, fresh: false };
   const made = lookFrom(target, code, around);
-  if (!made.ok) return say(t("bot.add.cannot", { reason: t(`bot.add.why.${made.why}`) }));
+  if (!made.ok) return refused(t("bot.add.cannot", { reason: t(`bot.add.why.${made.why}`) }));
 
   const added = await addShowcaseLook(made.look);
-  if (added.status === "badShot") return say(t("bot.add.badShot"));
-  if (added.status === "already") return already(added.id);
-  return say(t("bot.add.added", { url: `${siteUrl}/community-gallery/${added.id}` }));
+  if (added.status === "badShot") return refused(t("bot.add.badShot"));
+  return { look: added.id, fresh: added.status === "added" };
+}
+
+export async function addToWardrobe(interaction: Interaction, t: T = translator(interaction.locale)): Promise<Reply> {
+  if (!adminConfigured() || !botConfigured()) return say(t("bot.add.off"));
+  const data = interaction.data;
+  const clicked = data?.target_id ? data.resolved?.messages?.[data.target_id] : undefined;
+  if (!clicked) return say(t("bot.add.noPost"));
+  if ((interaction.channel_id ?? clicked.channel_id) !== SHOWCASE_CHANNEL) {
+    return say(t("bot.add.wrongChannel", { channel: `<#${SHOWCASE_CHANNEL}>` }));
+  }
+  const added = await addPost(clicked, interaction, t);
+  if ("refused" in added) return added.refused;
+  return say(t(added.fresh ? "bot.add.added" : "bot.add.already", { url: `${siteUrl}/community-gallery/${added.look}` }));
 }

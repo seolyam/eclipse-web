@@ -6,5 +6,8 @@
     { "path": "/api/cron/linked-roles", "schedule": "0 6 * * *" },
     { "path": "/api/cron/sweep-pictures", "schedule": "0 4 * * *" },
     { "path": "/api/cron/site-check", "schedule": "0 7 * * *" }
-  ]
+  ],
+  "schedules": {
+    "showcase": { "path": "/api/cron/showcase", "schedule": "*/15 * * * *", "requestMethod": "GET" }
+  }
 }

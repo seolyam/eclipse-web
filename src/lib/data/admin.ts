@@ -86,6 +86,14 @@ export async function lookOfMessage(message: string): Promise<string | null> {
   return (data?.outfit_id as string | undefined) ?? null;
 }
 
+/** The public look that has this code, whoever published it, or null. The Gallery shows everyone the same. */
+export async function publicLookWithCode(code: string): Promise<string | null> {
+  const { data, error } = await admin().from("outfits").select("id")
+    .eq("code", code).eq("is_private", false).order("created_at").limit(1).maybeSingle();
+  if (error) throw new Error(`outfits: ${error.message}`);
+  return (data?.id as string | undefined) ?? null;
+}
+
 /** Writes the look. The id returned is another look's when the message was added first. */
 export const importDiscordLook = (id: string, look: ShowcaseLook, gallery: string[]) =>
   call<string>("import_discord_look", {
