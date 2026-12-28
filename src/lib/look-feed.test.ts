@@ -65,6 +65,14 @@ describe("the Wardrobe feed in Discord", () => {
     expect(embed.description).toContain("```\nECA1:c2xvdCAwIDEK\n```");
   });
 
+  it("shows the code of a look made with Eclipse 2.0.0, which is over a thousand letters", async () => {
+    // The longest one published by 28 December 2026 was 1,189.
+    const code = `ECA1:${"A".repeat(1300)}`;
+    await announceLook({ ...post, code });
+    const [embed] = sent[0].body.embeds as Record<string, unknown>[];
+    expect(embed.description).toContain(`\n\`\`\`\n${code}\n\`\`\``);
+  });
+
   it("sends a code too long to show, or one that would break out of its block, to the site", async () => {
     for (const code of [`ECA1:${"A".repeat(2000)}`, "ECA1:```@everyone"]) {
       sent.length = 0;

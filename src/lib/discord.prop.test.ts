@@ -47,7 +47,7 @@ describe("a player's words in a Discord message", () => {
   });
 
   it("cannot get out of the code block a look's code is shown in", async () => {
-    await fc.assert(fc.property(text(1100), (code) => {
+    await fc.assert(fc.property(text(1700), (code) => {
       const block = codeBlock(code);
       if (block === null) return;
       expect(block).toBe(`\`\`\`\n${code}\n\`\`\``);
