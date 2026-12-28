@@ -34,6 +34,7 @@ vi.mock("@/lib/data/admin", () => ({
   discordIsModerator: (...a: unknown[]) => db.ask("isModerator", () => answers.yes, ...a),
   discordKeepReported: (...a: unknown[]) => db.ask("keep", true, ...a),
   discordDeleteReported: (...a: unknown[]) => db.ask("delete", true, ...a),
+  publicLookWithCode: (...a: unknown[]) => db.ask("publicLookWithCode", null, ...a),
   lookOfMessage: (...a: unknown[]) => db.ask("lookOfMessage", null, ...a),
   askCode: (...a: unknown[]) => db.ask("askCode", () => (answers.yes ? "ok" : "slow"), ...a),
   unaskCode: (...a: unknown[]) => db.ask("unaskCode", null, ...a),
@@ -148,7 +149,8 @@ const customId = fc.oneof(
   fc.tuple(fc.constantFrom("up", "down", "send", "x"), fc.uuid()).map((p) => `look:${p.join(":")}`),
   fc.tuple(fc.constantFrom("keep", "ask", "delete"), fc.constantFrom("look", "comment"), fc.uuid(), fc.option(snowflake)).map((p) => `mod:${p.filter(Boolean).join(":")}`),
   fc.tuple(snowflake, snowflake).map((p) => `code:add:${p.join(":")}`),
-  text(100, 1), fc.constantFrom("look:", "mod:", "code:add:", "code:save:"),
+  fc.tuple(fc.constantFrom("copy", "add", "x"), snowflake).map((p) => `card:${p.join(":")}`),
+  text(100, 1), fc.constantFrom("look:", "mod:", "card:", "code:add:", "code:save:"),
 );
 const click = customId.map((custom_id) => ({ type: 3, message: { id: "1400000000000000001", flags: 0 }, data: { custom_id } }));
 const form = fc.tuple(snowflake, code, text(80), fc.constantFrom(0, 64)).map(([id, value, title, flags]) => ({

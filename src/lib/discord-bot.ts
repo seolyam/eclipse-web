@@ -52,6 +52,17 @@ export async function messagesAfter(channel: string, message: string): Promise<S
   return ((await res.json()) as ShowcaseMessage[]).reverse();
 }
 
+/** A channel's last 50 messages, oldest first. Null when Discord refuses, which is not an empty channel. */
+export async function latestMessages(channel: string): Promise<ShowcaseMessage[] | null> {
+  if (!isSnowflake(channel)) return null;
+  const res = await bot(`/channels/${channel}/messages?limit=50`);
+  if (!res.ok) {
+    console.error("Discord refused the showcase's latest posts:", res.status, await res.text());
+    return null;
+  }
+  return ((await res.json()) as ShowcaseMessage[]).reverse();
+}
+
 /** One message as it is now, or null when it is gone or Discord refuses. */
 export async function messageOf(channel: string, message: string): Promise<ShowcaseMessage | null> {
   if (!isSnowflake(channel) || !isSnowflake(message)) return null;
@@ -59,18 +70,25 @@ export async function messageOf(channel: string, message: string): Promise<Showc
   return res.ok ? ((await res.json()) as ShowcaseMessage) : null;
 }
 
+/** Message flag: nobody's phone or desktop announces it. */
+const SILENT = 4096;
+
 /**
  * Replies under a message as the bot. It tells whoever wrote the message, as a reply does,
- * and pings nobody else whatever the text says. False when Discord refuses.
+ * and pings nobody else whatever the text says. A quiet reply tells nobody at all, and sent
+ * twice within minutes it is still one message. False when Discord refuses.
  */
-export async function replyTo(channel: string, message: string, body: { content: string; components: unknown[] }): Promise<boolean> {
+export async function replyTo(
+  channel: string, message: string, body: { content: string; components: unknown[] }, { quiet = false }: { quiet?: boolean } = {},
+): Promise<boolean> {
   if (!isSnowflake(channel) || !isSnowflake(message)) return false;
   const res = await bot(`/channels/${channel}/messages`, {
     method: "POST",
     body: JSON.stringify({
       ...body,
       message_reference: { message_id: message, fail_if_not_exists: true },
-      allowed_mentions: { parse: [], replied_user: true },
+      allowed_mentions: { parse: [], replied_user: !quiet },
+      ...(quiet ? { flags: SILENT, nonce: message, enforce_nonce: true } : {}),
     }),
   });
   if (!res.ok) console.error("Discord refused a reply under a post:", res.status, await res.text());

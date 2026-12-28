@@ -210,6 +210,14 @@
       "badShot": "A screenshot in this post could not be read. Try again.",
       "added": "Added to the Community Gallery: {url}"
     },
+    "card": {
+      "text": "Want to wear this look? Copy its code and paste it in Eclipse.",
+      "copy": "Copy code",
+      "add": "Add to Community Gallery",
+      "paste": "Copy this code and paste it in Eclipse:",
+      "long": "This code is too long to show here. Copy it from the post itself.",
+      "gone": "That post is gone, or no longer has a code."
+    },
     "ask": {
       "off": "Asking for codes is not switched on yet.",
       "wrongChannel": "Codes can be asked for under posts in {channel}.",

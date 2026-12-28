@@ -19,6 +19,7 @@ const run = (name: string, how: Outcome = "ok", value: unknown = null) => {
 };
 let crown: Outcome = "ok";
 let record: Outcome = "ok";
+let cards = { posted: 0, failed: 0 };
 let linkedRun = { pushed: 0, forgotten: 0, failed: 0 };
 let winner: { post: Record<string, unknown>; votes: number } | null = null;
 vi.mock("@/lib/data", () => ({ repository: { lookOfTheWeek: () => run("lookOfTheWeek", "ok", winner) } }));
@@ -30,6 +31,7 @@ vi.mock("@/lib/data/admin", () => ({
 vi.mock("@/lib/discord-roles", () => ({ crownLookOfTheWeek: () => run("crown", crown) }));
 vi.mock("@/lib/linked-roles", () => ({ syncLinkedRoles: () => run("linked", "ok", linkedRun) }));
 vi.mock("@/lib/site-check", () => ({ checkSite: () => run("check", "ok", []) }));
+vi.mock("@/app/api/discord/interactions/showcase-card", () => ({ postCards: () => run("cards", "ok", cards) }));
 vi.mock("@/lib/discord-check", () => ({ checkDiscord: () => run("discord", "ok", []) }));
 
 const names = readdirSync("src/app/api/cron", { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
@@ -60,8 +62,12 @@ afterEach(() => {
 
 describe("the scheduled runs", () => {
   it("are the routes that exist, one schedule each, and each answers a GET alone", () => {
-    const { crons: scheduled } = JSON.parse(readFileSync("vercel.json", "utf8")) as { crons: { path: string }[] };
-    expect(scheduled.map((c) => c.path).sort()).toEqual(names.map((n) => `/api/cron/${n}`).sort());
+    const { crons: daily, schedules } = JSON.parse(readFileSync("vercel.json", "utf8")) as {
+      crons: { path: string }[]; schedules: Record<string, { path: string; requestMethod?: string }>;
+    };
+    // A schedule sends a POST unless told otherwise; a cron always sends a GET.
+    for (const s of Object.values(schedules)) expect(s.requestMethod).toBe("GET");
+    expect([...daily, ...Object.values(schedules)].map((c) => c.path).sort()).toEqual(names.map((n) => `/api/cron/${n}`).sort());
     for (const { name, route } of crons) {
       expect({ name, methods: Object.keys(route).filter((k) => /^[A-Z]+$/.test(k)) }).toEqual({ name, methods: ["GET"] });
     }
@@ -92,6 +98,17 @@ describe("the scheduled runs", () => {
       expect({ name, status: (await call(route, `Bearer ${SECRET}`)).status }).toEqual({ name, status: 200 });
       expect(touched.length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("the showcase run", () => {
+  it("fails in the scheduler's log only when nothing worked", async () => {
+    const showcase = crons.find((c) => c.name === "showcase")!.route;
+    for (const [posted, failed, status] of [[0, 1, 500], [2, 1, 200], [0, 0, 200]]) {
+      cards = { posted, failed };
+      expect((await call(showcase, `Bearer ${SECRET}`)).status).toBe(status);
+    }
+    cards = { posted: 0, failed: 0 };
   });
 });
 
