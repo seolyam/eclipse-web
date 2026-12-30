@@ -28,6 +28,8 @@ export interface ShowcaseMessage {
   message_reference?: { message_id?: string };
   /** The rows of buttons under it, on a message a bot sent. */
   components?: { components?: { custom_id?: string }[] }[];
+  /** Who reacted, by emoji. `me` is the bot. */
+  reactions?: { me: boolean; emoji: { name: string | null } }[];
   /** The picture inside its code, as a data: address, when the code came in a text file (pasted-code.ts). */
   carried?: string;
 }

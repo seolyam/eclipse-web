@@ -212,13 +212,13 @@
       "claim": "Sign in once with this Discord account and the look becomes yours: it goes on your profile, and you can make it private or delete it."
     },
     "card": {
-      "text": "Want to wear this look? Copy its code and paste it in Eclipse.",
-      "copy": "Copy code",
-      "add": "Add to Community Gallery",
-      "paste": "Copy this code and paste it in Eclipse:",
-      "long": "This code is too long to show here. Copy it from the post itself.",
-      "gone": "That post is gone, or no longer has a code.",
-      "more": "See more looks"
+      "text": "This look is now on the Eclipse website, credited to you. Looks you post here with a code go there too. Write \"no site\" in a post to keep it off.",
+      "view": "View on the website",
+      "remove": "Remove",
+      "removed": "This look was removed from the website.",
+      "add": "Put it back",
+      "notYours": "Only the player who posted this look, or a moderator, can remove it.",
+      "gone": "That post is gone, or no longer has a code."
     },
     "ask": {
       "off": "Asking for codes is not switched on yet.",
@@ -725,7 +725,8 @@
           "p2": "How many votes and copies a look has. Which looks you voted for or copied stays private.",
           "p3": "Your bookmarks, which only you can see.",
           "p4": "Any report you send, with its reason. Only moderators see who reported a look.",
-          "p5": "Uploaded screenshots are compressed and their file details are removed, including any location data. Still, avoid uploading anything you would not want public, and remember a screenshot can show your character or account names."
+          "p5": "Uploaded screenshots are compressed and their file details are removed, including any location data. Still, avoid uploading anything you would not want public, and remember a screenshot can show your character or account names.",
+          "p6": "If you post a look with its Eclipse code in #transmog-showcase on our Discord, it is added here with its screenshots, your words and your Discord name, even without an account. Write \"no site\" in the post to keep it off. We keep your Discord account ID with the look, so that you can remove it and it becomes yours when you sign in."
         }
       },
       "services": {
@@ -743,7 +744,7 @@
         "title": "Your choices",
         "points": {
           "p1": "Change your public name at any time, from Settings in your account menu.",
-          "p2": "Delete any look you published, from the look's page. Its screenshots are deleted with it.",
+          "p2": "Delete any look you published, from the look's page. Its screenshots are deleted with it. To remove one that came from Discord, sign in with that Discord account, press Remove under the bot's reply, or ask us.",
           "p3": "Unlink a game, or remove any of your saved loadouts, from Loadouts in your account menu.",
           "p4": "To delete your whole account, ask us on Discord. We keep your data until you delete it or ask us to.",
           "p5": "Remove a bookmark from the look's page.",

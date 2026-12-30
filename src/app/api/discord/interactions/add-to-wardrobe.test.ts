@@ -9,6 +9,8 @@ vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 // add a post, what gets written, and that a failed or repeated add leaves nothing behind.
 let configured = true;
 let alreadyLook: string | null = null;
+/** A look with this code that somebody published before. */
+let published: string | null = null;
 /** What import_discord_look hands back for a race, instead of the new id. */
 let racedTo: string | null = null;
 const stored: string[] = [];
@@ -17,6 +19,7 @@ const imported: { id: string; gallery: string[]; discordId: string; title: strin
 vi.mock("@/lib/data/admin", () => ({
   adminConfigured: () => configured,
   lookOfMessage: async () => alreadyLook,
+  publicLookWithCode: async () => published,
   storeScreenshot: async (path: string) => void stored.push(path),
   removeScreenshots: async (paths: string[]) => void removed.push(...paths),
   importDiscordLook: async (id: string, look: { discordId: string; title: string }, gallery: string[]) => {
@@ -28,6 +31,8 @@ vi.mock("@/lib/data/admin", () => ({
 let history: ShowcaseMessage[] = [];
 let later: ShowcaseMessage[] = [];
 let readable = true;
+let canReact = true;
+const reactions: string[] = [];
 const downloaded: string[] = [];
 // Eclipse 2.0.0's Share: the code and its picture, too long for a message.
 const V2 = `ECA1:c2xvdCAxNSA0MjAK~P1:${Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(3000)]).toString("base64")}`;
@@ -35,6 +40,11 @@ vi.mock("@/lib/discord-bot", () => ({
   botConfigured: () => configured,
   messagesBefore: async () => history,
   messagesAfter: async () => later,
+  react: async (_: string, message: string, emoji: string) => {
+    if (!canReact) throw new Error("no answer");
+    reactions.push(`${emoji} ${message}`);
+    return true;
+  },
   download: async (url: string) => (downloaded.push(url), url.endsWith("message.txt") ? Buffer.from(V2) : readable ? Buffer.from("png") : null),
 }));
 vi.mock("@/lib/data/compress", () => ({
@@ -90,12 +100,13 @@ beforeEach(() => {
   hasAccount = true;
   claimBreaks = false;
   reads = 0;
-  alreadyLook = null;
+  canReact = true;
+  alreadyLook = published = null;
   racedTo = null;
   history = [];
   later = [];
   readable = true;
-  for (const list of [stored, removed, imported, announced, downloaded]) list.length = 0;
+  for (const list of [stored, removed, imported, announced, downloaded, reactions]) list.length = 0;
 });
 
 describe("Add to Community Gallery", () => {
@@ -165,6 +176,20 @@ describe("Add to Community Gallery", () => {
     const reply = await addToWardrobe(click(post()));
     expect(reply.content).toContain(`/community-gallery/${alreadyLook}`);
     expect(stored).toEqual([]);
+  });
+
+  it("links a look published before with the same code, storing nothing", async () => {
+    published = "11111111-1111-4111-8111-111111111111";
+    expect((await addToWardrobe(click(post()))).content).toContain(`/community-gallery/${published}`);
+    expect(stored).toEqual([]);
+  });
+
+  it("marks the post as on the site, and answers the same when Discord refuses that", async () => {
+    await addToWardrobe(click(post()));
+    expect(reactions).toEqual([`🌐 ${POST}`]);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    canReact = false;
+    expect((await addToWardrobe(click(post()))).content).toContain("/community-gallery/");
   });
 
   it("finds the player's picture the code was asked for", async () => {

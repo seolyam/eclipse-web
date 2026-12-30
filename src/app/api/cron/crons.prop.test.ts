@@ -19,7 +19,7 @@ const run = (name: string, how: Outcome = "ok", value: unknown = null) => {
 };
 let crown: Outcome = "ok";
 let record: Outcome = "ok";
-let cards = { posted: 0, failed: 0 };
+let showcaseRun = { added: 0, failed: 0 };
 let linkedRun = { pushed: 0, forgotten: 0, failed: 0 };
 let winner: { post: Record<string, unknown>; votes: number } | null = null;
 vi.mock("@/lib/data", () => ({ repository: { lookOfTheWeek: () => run("lookOfTheWeek", "ok", winner) } }));
@@ -31,7 +31,7 @@ vi.mock("@/lib/data/admin", () => ({
 vi.mock("@/lib/discord-roles", () => ({ crownLookOfTheWeek: () => run("crown", crown), weekRoleMention: () => "<@&123456789012345678>" }));
 vi.mock("@/lib/linked-roles", () => ({ syncLinkedRoles: () => run("linked", "ok", linkedRun) }));
 vi.mock("@/lib/site-check", () => ({ checkSite: () => run("check", "ok", []) }));
-vi.mock("@/app/api/discord/interactions/showcase-card", () => ({ postCards: () => run("cards", "ok", cards) }));
+vi.mock("@/app/api/discord/interactions/showcase-card", () => ({ addNewPosts: () => run("showcase", "ok", showcaseRun) }));
 vi.mock("@/lib/discord-check", () => ({ checkDiscord: () => run("discord", "ok", []) }));
 
 const names = readdirSync("src/app/api/cron", { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
@@ -104,11 +104,11 @@ describe("the scheduled runs", () => {
 describe("the showcase run", () => {
   it("fails in the scheduler's log only when nothing worked", async () => {
     const showcase = crons.find((c) => c.name === "showcase")!.route;
-    for (const [posted, failed, status] of [[0, 1, 500], [2, 1, 200], [0, 0, 200]]) {
-      cards = { posted, failed };
+    for (const [added, failed, status] of [[0, 1, 500], [2, 1, 200], [0, 0, 200]]) {
+      showcaseRun = { added, failed };
       expect((await call(showcase, `Bearer ${SECRET}`)).status).toBe(status);
     }
-    cards = { posted: 0, failed: 0 };
+    showcaseRun = { added: 0, failed: 0 };
   });
 });
 
