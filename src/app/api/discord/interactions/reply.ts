@@ -73,8 +73,11 @@ export interface Form {
 export const linkButton = (label: string, url: string) => [{ type: 1, components: [{ type: 2, style: 5, label, url }] }];
 
 /** Signing in ends on the look itself, where the site's own buttons for it are. */
-export const signInFor = (look: string, t: T) =>
-  linkButton(t("bot.look.signIn"), `${siteUrl}/auth/login?provider=discord&next=${encodeURIComponent(`/community-gallery/${look}`)}`);
+export const signInButton = (look: string, t: T) => ({
+  type: 2, style: 5, label: t("bot.look.signIn"),
+  url: `${siteUrl}/auth/login?provider=discord&next=${encodeURIComponent(`/community-gallery/${look}`)}`,
+});
+export const signInFor = (look: string, t: T) => [{ type: 1, components: [signInButton(look, t)] }];
 
 /** A short answer only the asker sees. */
 export const say = (content: string): Reply => ({ content, flags: EPHEMERAL, allowed_mentions: NO_MENTIONS });

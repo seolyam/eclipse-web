@@ -17,7 +17,8 @@ import { SCREENSHOT_TYPE } from "./compress";
 // daily sweep remove pictures nothing shows. 20261122160000_code_asks.sql limits how often
 // the bot asks a player for a code. 20261128120000_discord_look_buttons.sql upvotes and
 // sends looks to the game from the bot's look replies, as the site account of the Discord
-// account that clicked. Keep it that narrow: anything added here runs with full power
+// account that clicked. 20261230090000_discord_remove_look.sql removes a look the bot added,
+// for its player or a moderator. Keep it that narrow: anything added here runs with full power
 // over the database.
 
 const secretKey = () => process.env.SUPABASE_SECRET_KEY ?? "";
@@ -86,6 +87,13 @@ export async function lookOfMessage(message: string): Promise<string | null> {
   return (data?.outfit_id as string | undefined) ?? null;
 }
 
+/** The showcase messages whose looks are this player's and still in the Gallery. */
+export async function messagesOfPlayer(player: string): Promise<string[]> {
+  const { data, error } = await admin().from("discord_looks").select("message_id").eq("discord_id", player);
+  if (error) throw new Error(`discord_looks: ${error.message}`);
+  return (data ?? []).map((row) => row.message_id as string);
+}
+
 /** The public look that has this code, whoever published it, or null. The Gallery shows everyone the same. */
 export async function publicLookWithCode(code: string): Promise<string | null> {
   const { data, error } = await admin().from("outfits").select("id")
@@ -132,6 +140,20 @@ export async function storeScreenshot(path: string, body: Buffer) {
 export async function removeScreenshots(paths: string[]) {
   const ours = paths.filter((p) => IMPORTED.test(p));
   if (ours.length) await admin().storage.from(SCREENSHOT_BUCKET).remove(ours);
+}
+
+/**
+ * Removes a look the bot added from the showcase, with its screenshots. `player` must be the id
+ * Discord signed with the click, and `moderates` what it signed about their permissions.
+ */
+export async function removeDiscordLook(player: string, look: string, moderates: boolean): Promise<"removed" | "gone" | "refused"> {
+  const { data, error } = await admin().rpc("discord_remove_look", { player, target: look, moderates });
+  if (error?.code === "42501") return "refused";
+  if (error) throw new Error(`discord_remove_look: ${error.message}`);
+  if (!data) return "gone";
+  await removeScreenshots((data as string[]).flatMap(screenshotFiles))
+    .catch((e: unknown) => console.error("A removed look's screenshots stayed in storage:", e));
+  return "removed";
 }
 
 // Moderating from Discord's report alerts (20261120120000_discord_moderation.sql). The

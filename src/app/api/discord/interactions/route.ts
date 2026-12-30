@@ -5,7 +5,7 @@ import { EPHEMERAL, answer, isQuiet, quickReply, suggest, timing, type Interacti
 import { isLookButton, lookButton } from "./look-buttons";
 import { isModeration, moderate, opensMessage } from "./moderate";
 import { MESSAGE, type ClickAnswer } from "./reply";
-import { cardButton, copiesCode, isCard } from "./showcase-card";
+import { cardButton, isCard } from "./showcase-card";
 import { translator } from "./t";
 import { verifyDiscord } from "./verify";
 
@@ -92,8 +92,8 @@ async function click(interaction: Interaction): Promise<Response> {
     return Response.json(first);
   }
 
-  // A look button's answer, or a copied code, is a new private message too, so it waits the same way.
-  const asks = opensMessage(id) || isLookButton(id) || copiesCode(id);
+  // A look button's answer is a new private message too, so it waits the same way.
+  const asks = opensMessage(id) || isLookButton(id);
   after(async () => {
     const { type, data, note } = await work;
     // A change goes to the message clicked; anything else must not overwrite it.
