@@ -1,6 +1,6 @@
 import "server-only";
-import { adminConfigured, lookOfMessage } from "@/lib/data/admin";
-import { botConfigured, messagesAfter, messagesBefore } from "@/lib/discord-bot";
+import { adminConfigured, lookOfMessage, publicLookWithCode } from "@/lib/data/admin";
+import { botConfigured, messagesAfter, messagesBefore, react } from "@/lib/discord-bot";
 import { withPaste, withPastesOf } from "@/lib/pasted-code";
 import { SHOWCASE_CHANNEL, codeFor, codeIn, images, lookWithCode, showcaseLook, type NoLook, type ShowcaseLook, type ShowcaseMessage } from "@/lib/showcase-post";
 import { siteUrl } from "@/lib/site";
@@ -25,17 +25,30 @@ function lookFrom(target: ShowcaseMessage, code: ShowcaseMessage, around: Showca
 /** The look a post became, now ("fresh") or before, or what to tell the person who asked. */
 export type AddedPost = { look: string; fresh: boolean } | { refused: Reply };
 
-/** The sign-in note for a look its own player just added. Null for a moderator, or a look that was already there. */
-export const noteFor = async (added: { look: string; fresh: boolean }, post: ShowcaseMessage, interaction: Interaction, t: T) =>
-  added.fresh && interaction.member?.user.id === post.author.id ? claimNote(added.look, t) : null;
+/** The bot's reactions on a post: its look is on the site, or was taken off it. Either means the scheduled run leaves the post alone. */
+export const ON_SITE = "🌐";
+export const TAKEN_OFF = "🚫";
+
+const reacted = (post: ShowcaseMessage, emoji: string) => post.reactions?.some((r) => r.me && r.emoji.name === emoji) ?? false;
+export const handled = (post: ShowcaseMessage) => reacted(post, ON_SITE) || reacted(post, TAKEN_OFF);
+
+/** Swaps the bot's reaction. The new one goes on first, so the post is never without one in between. */
+export async function mark(post: ShowcaseMessage, emoji: typeof ON_SITE | typeof TAKEN_OFF): Promise<boolean> {
+  const other = emoji === ON_SITE ? TAKEN_OFF : ON_SITE;
+  const done = reacted(post, emoji) || (await react(SHOWCASE_CHANNEL, post.id, emoji));
+  if (done && reacted(post, other)) await react(SHOWCASE_CHANNEL, post.id, other, false);
+  return done;
+}
+
+/** Whether someone may add this post, or take its look off the site: its player, or a moderator. */
+export const mayAct = (interaction: Interaction, player: string) =>
+  interaction.member?.user.id === player || moderates(interaction.member?.permissions);
 
 // The post itself, or the same code published on the site or from another post: the
 // database answers one public look per code with the look already there.
-export async function addPost(clicked: ShowcaseMessage, interaction: Interaction, t: T): Promise<AddedPost> {
+// Who may ask for that is the caller's to check.
+export async function addPost(clicked: ShowcaseMessage, t: T): Promise<AddedPost> {
   const refused = (text: string): AddedPost => ({ refused: say(text) });
-  if (interaction.member?.user.id !== clicked.author.id && !moderates(interaction.member?.permissions)) {
-    return refused(t("bot.add.notYours"));
-  }
   const target = await withPaste(clicked);
   const coded = codeIn(target.content) !== null;
   if (!coded && !images(target).length) return refused(t("bot.add.noCode"));
@@ -55,6 +68,9 @@ export async function addPost(clicked: ShowcaseMessage, interaction: Interaction
   if (other) return { look: other, fresh: false };
   const made = lookFrom(target, code, around);
   if (!made.ok) return refused(t("bot.add.cannot", { reason: t(`bot.add.why.${made.why}`) }));
+  // The database settles this too, but only after the screenshots were compressed and stored.
+  const published = await publicLookWithCode(made.look.code);
+  if (published) return { look: published, fresh: false };
 
   const added = await addShowcaseLook(made.look);
   if (added.status === "badShot") return refused(t("bot.add.badShot"));
@@ -69,9 +85,12 @@ export async function addToWardrobe(interaction: Interaction, t: T = translator(
   if ((interaction.channel_id ?? clicked.channel_id) !== SHOWCASE_CHANNEL) {
     return say(t("bot.add.wrongChannel", { channel: `<#${SHOWCASE_CHANNEL}>` }));
   }
-  const added = await addPost(clicked, interaction, t);
+  if (!mayAct(interaction, clicked.author.id)) return say(t("bot.add.notYours"));
+  const added = await addPost(clicked, t);
   if ("refused" in added) return added.refused;
-  const note = await noteFor(added, clicked, interaction, t);
+  await mark(clicked, ON_SITE).catch((error: unknown) => console.error("A post got no reaction:", error));
+  // A moderator cannot sign in for its player, and a look that was already there may be somebody else's.
+  const note = added.fresh && interaction.member?.user.id === clicked.author.id ? await claimNote(added.look, t) : null;
   if (note) return note;
   return say(t(added.fresh ? "bot.add.added" : "bot.add.already", { url: `${siteUrl}/community-gallery/${added.look}` }));
 }

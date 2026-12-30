@@ -8,11 +8,11 @@ export function generateMetadata(): Promise<Metadata> {
   return localPageMetadata("/privacy");
 }
 
-const UPDATED = "2026-12-23";
+const UPDATED = "2026-12-30";
 
 /** Each section and how many points it has, in src/i18n/messages (privacy.sections). */
 const SECTIONS = [
-  ["visiting", 5], ["account", 6], ["game", 4], ["updates", 1], ["public", 5], ["services", 6], ["control", 6],
+  ["visiting", 5], ["account", 6], ["game", 4], ["updates", 1], ["public", 6], ["services", 6], ["control", 6],
 ] as const;
 
 export default function PrivacyPage() {

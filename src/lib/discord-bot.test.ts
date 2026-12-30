@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import sharp from "sharp";
 
 vi.mock("server-only", () => ({}));
-const { download, replyTo } = await import("./discord-bot");
+const { pinnedIn, react, download, replyTo } = await import("./discord-bot");
 const { compressScreenshot } = await import("./data/compress");
 
 describe("a reply under a post", () => {
@@ -24,6 +24,36 @@ describe("a reply under a post", () => {
     expect(quiet).toMatchObject({ flags: 4096, enforce_nonce: true });
     // The post's id: two runs at once send one message. Discord takes 25 letters at most.
     expect(quiet.nonce).toBe("1400000000000000002");
+  });
+});
+
+describe("what the bot reads and marks in the showcase", () => {
+  const calls: { url: string; method?: string }[] = [];
+  const discord = (answer: () => Response) => {
+    calls.length = 0;
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => (calls.push({ url, method: init.method }), answer()));
+  };
+
+  it("dates a pinned message by its last change, and tells a refusal from no pins", async () => {
+    const message = { content: "Read me", timestamp: "2026-12-26T16:23:00Z" };
+    discord(() => Response.json({ items: [{ message: { ...message, edited_timestamp: null } }, { message: { ...message, edited_timestamp: "2026-12-30T10:00:00Z" } }] }));
+    expect(await pinnedIn("1400000000000000001")).toEqual([
+      { content: "Read me", changed: "2026-12-26T16:23:00Z" }, { content: "Read me", changed: "2026-12-30T10:00:00Z" },
+    ]);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    discord(() => new Response("{}", { status: 403 }));
+    expect(await pinnedIn("1400000000000000001")).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
+  it("puts its own reaction on and takes it back", async () => {
+    discord(() => new Response(null, { status: 204 }));
+    expect(await react("1400000000000000001", "1400000000000000002", "🌐")).toBe(true);
+    expect(await react("1400000000000000001", "1400000000000000002", "🌐", false)).toBe(true);
+    expect(await react("1400000000000000001", "../x", "🌐")).toBe(false);
+    const url = "https://discord.com/api/v10/channels/1400000000000000001/messages/1400000000000000002/reactions/%F0%9F%8C%90/@me";
+    expect(calls).toEqual([{ url, method: "PUT" }, { url, method: "DELETE" }]);
+    vi.unstubAllGlobals();
   });
 });
 

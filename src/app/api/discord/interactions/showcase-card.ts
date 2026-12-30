@@ -1,115 +1,141 @@
 import "server-only";
-import { decodeOutfit } from "@/lib/codec/outfit";
-import { adminConfigured, lookOfMessage, publicLookWithCode } from "@/lib/data/admin";
-import { NO_MENTIONS, codeBlock } from "@/lib/discord";
-import { botConfigured, latestMessages, messageOf, replyTo } from "@/lib/discord-bot";
-import { CODE_MAX } from "@/lib/limits";
-import { withPaste } from "@/lib/pasted-code";
+import { revalidatePath } from "next/cache";
+import { repository } from "@/lib/data";
+import { adminConfigured, messagesOfPlayer, removeDiscordLook } from "@/lib/data/admin";
+import { NO_MENTIONS } from "@/lib/discord";
+import { botConfigured, latestMessages, messageOf, pinnedIn, replyTo } from "@/lib/discord-bot";
+import { mayHoldPaste } from "@/lib/pasted-code";
 import { SHOWCASE_CHANNEL, codeIn, type ShowcaseMessage } from "@/lib/showcase-post";
 import { siteUrl } from "@/lib/site";
-import { addPost, noteFor } from "./add-to-wardrobe";
-import { MESSAGE, UPDATE, linkButton, say, type ClickAnswer, type Interaction } from "./reply";
+import { ON_SITE, TAKEN_OFF, addPost, handled, mark, mayAct } from "./add-to-wardrobe";
+import { MESSAGE, UPDATE, say, signInButton, type ClickAnswer, type Interaction, type Reply } from "./reply";
+import { moderates } from "./showcase-look";
 import { translator, type T } from "./t";
 
-// The bot's small reply under a #showcase post that holds a code. Since Eclipse 2.0.0 a code
-// carries its picture, so Discord shows it as a long text file; the card gives the short code,
-// and lets the post's player add the look to the Community Gallery. Discord does not tell the
-// bot about new messages, so /api/cron/showcase looks for them. Nothing is published, and
-// nothing is kept, until somebody presses a button.
+// #showcase posts that hold a code become Community Gallery looks by themselves. Discord does
+// not tell the bot about new messages, so /api/cron/showcase looks for them. The bot's
+// reaction on a post says it is done, which is also the only record kept. A player's first
+// look gets one reply, the card, with the way to see it, to sign in for it and to remove it.
+//
+// Players must have been told: nothing is added unless a pinned message in the channel gives
+// the words that keep a post off the site, and never a post older than that notice.
 
-const BUTTON = /^card:(copy|add):([0-9]{17,20})$/;
+/** What a player writes to keep a post off the site. The pinned notice gives the first one. */
+const KEEP_OFF = /\bno[\s-]?site\b|(?<!\p{L})без\s+сайта(?!\p{L})/iu;
+
+const BUTTON = /^card:(?:(add):([0-9]{17,20})|(remove):([0-9]{17,20}):([0-9a-f-]{36}))$/;
 export const isCard = (customId: string) => customId.startsWith("card:");
-/** Copying answers with a new private message; adding changes the card. */
-export const copiesCode = (customId: string) => customId.startsWith("card:copy:");
 
-const PRIMARY = 1;
 const SECONDARY = 2;
 const LINK = 5;
 
-/** The card under a post: its code, and its look in the Gallery or the way there. */
-function card(post: string, look: string | null, t: T) {
-  return {
-    // Discord draws a line that starts with -# small and grey.
-    content: `-# ${t("bot.card.text")}`,
-    components: [{
-      type: 1,
-      components: [
-        { type: 2, style: PRIMARY, label: t("bot.card.copy"), custom_id: `card:copy:${post}` },
-        look
-          ? { type: 2, style: LINK, label: t("bot.look.open"), url: `${siteUrl}/community-gallery/${look}` }
-          : { type: 2, style: SECONDARY, label: t("bot.card.add"), custom_id: `card:add:${post}` },
-      ],
-    }],
-  };
-}
+const row = (...components: unknown[]) => [{ type: 1, components }];
 
-/** The code a post gives, in its text or its text file. Null when there is none Eclipse can wear. */
-async function wearable(post: ShowcaseMessage): Promise<string | null> {
-  const code = codeIn((await withPaste(post)).content);
-  return code && code.length <= CODE_MAX && decodeOutfit(code).ok ? code : null;
-}
+/** What everyone reads under a player's first look. `unclaimed` is a look no site account holds yet. */
+const onSite = (post: string, look: string, unclaimed: boolean, t: T) => ({
+  content: t("bot.card.text"),
+  components: row(
+    { type: 2, style: LINK, label: t("bot.card.view"), url: `${siteUrl}/community-gallery/${look}` },
+    ...(unclaimed ? [signInButton(look, t)] : []),
+    { type: 2, style: SECONDARY, label: t("bot.card.remove"), custom_id: `card:remove:${post}:${look}` },
+  ),
+});
 
-/**
- * How old a post may be and still get its card. Runs come up to 30 minutes apart, so this is
- * room for one that failed. It is short because a card a moderator deletes looks the same as
- * one never sent, and would come back until the post is this old.
- */
-const RECENT_MS = 60 * 60 * 1000;
-/** A run never fills the channel, whatever happened there. */
-const MOST = 10;
+const takenOff = (post: string, t: T) => ({
+  content: t("bot.card.removed"),
+  components: row({ type: 2, style: SECONDARY, label: t("bot.card.add"), custom_id: `card:add:${post}` }),
+});
 
-/** Puts a card under each recent post that holds a code and has none. */
-export async function postCards(now = Date.now()): Promise<{ posted: number; failed: number }> {
-  const done = { posted: 0, failed: 0 };
+const isUnclaimed = async (look: string) => Boolean((await repository.getOutfit(look))?.sharedOnDiscord);
+
+const MINUTE = 60 * 1000;
+/** Time to take a post back or change it before it is on the site. */
+const SETTLED_MS = 5 * MINUTE;
+/** How far back a run looks: room for runs that failed, and for a picture sent after its code. */
+const RECENT_MS = 3 * 60 * MINUTE;
+/** The time around a code in which its player's words and pictures belong to it, as in pictureFor. */
+const BESIDE_MS = 60 * MINUTE;
+/** A run stays short and never fills the Gallery, whatever happened in the channel. */
+const MOST = 5;
+
+/** The first post that could be added by itself, as a Discord id: 30 December 2026. */
+const SINCE = BigInt(Date.UTC(2026, 11, 30) - 1_420_070_400_000) << BigInt(22);
+
+const holdsCode = (m: ShowcaseMessage) => codeIn(m.content) !== null || mayHoldPaste(m);
+
+/** The post says so, or its player does beside it, in a message that is not another look's. */
+const keptOff = (post: ShowcaseMessage, channel: ShowcaseMessage[]) =>
+  channel.some((m) => KEEP_OFF.test(m.content) && m.author.id === post.author.id
+    && (m.id === post.id || (!holdsCode(m) && Math.abs(Date.parse(m.timestamp) - Date.parse(post.timestamp)) < BESIDE_MS)));
+
+/** Whether the bot has added a look of this player's by itself before, so they had the card. */
+const hadCard = async (player: string, post: string) =>
+  (await messagesOfPlayer(player)).some((m) => m !== post && BigInt(m) >= SINCE);
+
+/** Adds each new post that holds a code, and says so under a player's first. */
+export async function addNewPosts(now = Date.now()): Promise<{ added: number; failed: number }> {
+  const done = { added: 0, failed: 0 };
   if (!adminConfigured() || !botConfigured()) return done;
-  const messages = await latestMessages(SHOWCASE_CHANNEL);
-  if (!messages) return { posted: 0, failed: 1 };
+  const pinned = await pinnedIn(SHOWCASE_CHANNEL);
+  if (!pinned) return { added: 0, failed: 1 };
+  const told = pinned.filter((p) => KEEP_OFF.test(p.content)).map((p) => Date.parse(p.changed));
+  if (!told.length) return done;
+  const from = Math.max(Math.min(...told), now - RECENT_MS);
+  const channel = await latestMessages(SHOWCASE_CHANNEL);
+  if (!channel) return { added: 0, failed: 1 };
 
-  const carded = new Set(messages.filter((m) => m.author.bot).flatMap((m) =>
-    (m.components ?? []).flatMap((row) => row.components ?? []).map((b) => BUTTON.exec(b.custom_id ?? "")?.[2])));
   const t = translator();
-  for (const post of messages) {
-    if (done.posted >= MOST) break;
-    if (post.author.bot || carded.has(post.id) || now - Date.parse(post.timestamp) > RECENT_MS) continue;
-    // One post that cannot be read must not cost the others their cards.
+  for (const post of channel) {
+    if (done.added >= MOST) break;
+    const at = Date.parse(post.timestamp);
+    if (post.author.bot || at < from || now - at < SETTLED_MS || handled(post) || !holdsCode(post) || keptOff(post, channel)) continue;
+    // One post that cannot be read must not cost the others their looks.
     try {
-      const code = await wearable(post);
-      if (!code) continue;
-      const look = (await lookOfMessage(post.id)) ?? (await publicLookWithCode(code));
-      if (await replyTo(SHOWCASE_CHANNEL, post.id, card(post.id, look, t), { quiet: true })) done.posted++;
-      else done.failed++;
+      const added = await addPost(post, t);
+      // No code Eclipse can wear, or no picture yet. The next run asks again until the post is old.
+      if ("refused" in added) continue;
+      if (added.fresh) done.added++;
+      const first = added.fresh && !(await hadCard(post.author.id, post.id));
+      const marked = await mark(post, ON_SITE);
+      const said = !first || (await replyTo(SHOWCASE_CHANNEL, post.id, onSite(post.id, added.look, await isUnclaimed(added.look), t), { quiet: true }));
+      if (!marked || !said) done.failed++;
     } catch (error) {
-      console.error("A showcase post got no card:", error);
+      console.error("A showcase post was not added:", error);
       done.failed++;
     }
   }
   return done;
 }
 
-/** A card's button. The post is read again, so an edited or deleted one answers as it is now. */
+/** A card's button: takes the look off the site, or puts it back. */
 export async function cardButton(interaction: Interaction): Promise<ClickAnswer> {
   const t = translator(interaction.locale);
   const privately = (text: string): ClickAnswer => ({ type: MESSAGE, data: say(text) });
-  const click = BUTTON.exec(interaction.data?.custom_id ?? "");
-  if (!click) return privately(t("bot.gone"));
-  if (!adminConfigured() || !botConfigured()) return privately(t("bot.add.off"));
-  const [, verb, id] = click;
+  const [, add, addPostId, , removePostId, look] = BUTTON.exec(interaction.data?.custom_id ?? "") ?? [];
+  const id = add ? addPostId : removePostId;
+  if (!id) return privately(t("bot.gone"));
+  const who = interaction.member?.user;
+  if (!who || !adminConfigured() || !botConfigured()) return privately(t("bot.add.off"));
+  // Everyone reads the card, so it stays in the server's language.
+  const inServer = translator(interaction.guild_locale);
+  const change = (card: Omit<Reply, "allowed_mentions">): ClickAnswer => ({ type: UPDATE, data: { ...card, allowed_mentions: NO_MENTIONS } });
   const post = await messageOf(SHOWCASE_CHANNEL, id);
-  if (!post) return privately(t("bot.card.gone"));
+  const markPost = (emoji: typeof ON_SITE | typeof TAKEN_OFF) =>
+    post && mark(post, emoji).catch((error: unknown) => console.error("A post got no reaction:", error));
 
-  if (verb === "copy") {
-    const code = await wearable(post);
-    if (!code) return privately(t("bot.card.gone"));
-    const block = codeBlock(code);
-    const text = block ? `${t("bot.card.paste")}\n${block}` : t("bot.card.long");
-    // Whoever copies one look is the likeliest to want another.
-    return { type: MESSAGE, data: { ...say(text), components: linkButton(t("bot.card.more"), `${siteUrl}/community-gallery`) } };
+  if (!add) {
+    // The post may be gone already; its look can still be removed.
+    const result = await removeDiscordLook(who.id, look, moderates(interaction.member?.permissions));
+    if (result === "refused") return privately(t("bot.card.notYours"));
+    await markPost(TAKEN_OFF);
+    if (result === "removed") for (const path of ["/community-gallery", `/community-gallery/${look}`, "/"]) revalidatePath(path);
+    return change(takenOff(id, inServer));
   }
 
-  const added = await addPost(post, interaction, t);
+  if (!post) return privately(t("bot.card.gone"));
+  if (!mayAct(interaction, post.author.id)) return privately(t("bot.add.notYours"));
+  const added = await addPost(post, t);
   if ("refused" in added) return { type: MESSAGE, data: added.refused };
-  // Everyone reads the card, so it stays in the server's language.
-  const changed: ClickAnswer = { type: UPDATE, data: { ...card(id, added.look, translator(interaction.guild_locale)), allowed_mentions: NO_MENTIONS } };
-  const note = await noteFor(added, post, interaction, t);
-  return note ? { ...changed, note } : changed;
+  await markPost(ON_SITE);
+  return change(onSite(id, added.look, await isUnclaimed(added.look), inServer));
 }

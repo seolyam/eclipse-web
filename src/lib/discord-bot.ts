@@ -70,6 +70,26 @@ export async function messageOf(channel: string, message: string): Promise<Showc
   return res.ok ? ((await res.json()) as ShowcaseMessage) : null;
 }
 
+/** What a channel's pinned messages say, and when each was last changed. Null when Discord refuses. */
+export async function pinnedIn(channel: string): Promise<{ content: string; changed: string }[] | null> {
+  if (!isSnowflake(channel)) return null;
+  const res = await bot(`/channels/${channel}/messages/pins`);
+  if (!res.ok) {
+    console.error("Discord refused the showcase's pinned messages:", res.status, await res.text());
+    return null;
+  }
+  const { items } = (await res.json()) as { items: { message: { content: string; timestamp: string; edited_timestamp: string | null } }[] };
+  return items.map(({ message: m }) => ({ content: m.content, changed: m.edited_timestamp ?? m.timestamp }));
+}
+
+/** Puts the bot's own reaction on a message, or takes it back. False when Discord refuses. */
+export async function react(channel: string, message: string, emoji: string, on = true): Promise<boolean> {
+  if (!isSnowflake(channel) || !isSnowflake(message)) return false;
+  const res = await bot(`/channels/${channel}/messages/${message}/reactions/${encodeURIComponent(emoji)}/@me`, { method: on ? "PUT" : "DELETE" });
+  if (!res.ok) console.error("Discord refused a reaction:", res.status, await res.text());
+  return res.ok;
+}
+
 /** Message flag: nobody's phone or desktop announces it. */
 const SILENT = 4096;
 

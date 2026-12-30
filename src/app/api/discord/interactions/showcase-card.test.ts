@@ -5,75 +5,94 @@ import type { Interaction } from "./reply";
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 
-// Discord and the database are stubbed: what is proved here is which posts get a card, that
-// none gets two, that nobody is pinged, and what each button does and for whom.
+// Discord and the database are stubbed: what is proved here is which posts become looks, that
+// players were told first and can say no, that a player gets one card, and who may press what.
 let configured = true;
-let byMessage: Record<string, string> = {};
+/** Looks by the showcase message they came from. */
+let looks: Record<string, { id: string; player: string }> = {};
 let byCode: Record<string, string> = {};
+/** Whether the look's player has signed in on the site, so it is theirs already. */
+let hasAccount = true;
 const imported: { discordId: string; messageId: string }[] = [];
+const removals: [string, string, boolean][] = [];
 vi.mock("@/lib/data/admin", () => ({
   adminConfigured: () => configured,
-  lookOfMessage: async (id: string) => byMessage[id] ?? null,
+  lookOfMessage: async (id: string) => looks[id]?.id ?? null,
+  messagesOfPlayer: async (player: string) => Object.keys(looks).filter((m) => looks[m].player === player),
   publicLookWithCode: async (code: string) => byCode[code] ?? null,
   storeScreenshot: async () => {},
   removeScreenshots: async () => {},
-  importDiscordLook: async (id: string, look: { discordId: string; messageId: string }) => (imported.push(look), id),
+  importDiscordLook: async (id: string, look: { discordId: string; messageId: string }) => {
+    imported.push(look);
+    looks[look.messageId] = { id, player: look.discordId };
+    return id;
+  },
+  removeDiscordLook: async (player: string, look: string, moderates: boolean) => {
+    removals.push([player, look, moderates]);
+    const message = Object.keys(looks).find((m) => looks[m].id === look);
+    if (!message) return "gone";
+    if (looks[message].player !== player && !moderates) return "refused";
+    delete looks[message];
+    return "removed";
+  },
 }));
 vi.mock("@/lib/data/compress", () => ({
   compressScreenshot: async () => ({ full: Buffer.from("f"), thumb: Buffer.from("t"), small: Buffer.from("s") }),
 }));
 vi.mock("@/lib/look-feed", () => ({ announceLook: async () => {} }));
-/** Whether the look's player has signed in on the site, so it is theirs already. */
-let hasAccount = true;
 vi.mock("@/lib/data", () => ({ repository: { getOutfit: async (id: string) => ({ id, sharedOnDiscord: !hasAccount }) } }));
 
 let channel: ShowcaseMessage[] | null = [];
-/** Posts Discord refuses a reply under. */
-let refuses: string[] = [];
+let pins: { content: string; changed: string }[] | null = [];
+let canReact = true;
 let fileBreaks = false;
-const replies: { channel: string; message: string; body: { content: string; components: unknown[] }; options: unknown }[] = [];
+const replies: { message: string; body: { content: string; components: unknown[] }; options: unknown }[] = [];
 const CODE = "ECA1:c2xvdCAxNSA0MjAK";
 const V2 = `${CODE}~P1:${Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(60_000)]).toString("base64")}`;
 vi.mock("@/lib/discord-bot", () => ({
   botConfigured: () => configured,
   latestMessages: async () => channel,
+  pinnedIn: async () => pins,
   messageOf: async (_: string, id: string) => channel?.find((m) => m.id === id) ?? null,
-  messagesBefore: async () => [],
-  messagesAfter: async () => [],
+  messagesBefore: async (_: string, id: string) => (channel ?? []).filter((m) => m.id < id),
+  messagesAfter: async (_: string, id: string) => (channel ?? []).filter((m) => m.id > id),
   download: async (url: string) => {
     if (fileBreaks && url.endsWith("broken.txt")) throw new Error("no answer");
     return url.endsWith(".txt") ? Buffer.from(V2) : Buffer.from("png");
   },
-  replyTo: async (to: string, message: string, body: { content: string; components: unknown[] }, options: unknown) => {
-    if (refuses.includes(message)) return false;
-    replies.push({ channel: to, message, body, options });
+  react: async (_: string, message: string, name: string, on = true) => {
+    if (!canReact) return false;
+    const post = channel!.find((m) => m.id === message)!;
+    post.reactions = (post.reactions ?? []).filter((r) => r.emoji.name !== name);
+    if (on) post.reactions.push({ me: true, emoji: { name } });
     return true;
   },
+  replyTo: async (_: string, message: string, body: { content: string; components: unknown[] }, options: unknown) =>
+    (replies.push({ message, body, options }), true),
 }));
 
-const { cardButton, postCards } = await import("./showcase-card");
+const { cardButton, addNewPosts } = await import("./showcase-card");
 const { SHOWCASE_CHANNEL } = await import("@/lib/showcase-post");
 const { siteUrl } = await import("@/lib/site");
 
-const NOW = Date.parse("2026-12-28T12:00:00.000Z");
+const NOW = Date.parse("2026-12-31T12:00:00.000Z");
 const PLAYER = "354266414397390858";
 const STRANGER = "708022303841058907";
 const LOOK = "11111111-1111-4111-8111-111111111111";
-const id = (n: number) => `14000000000000000${String(n).padStart(2, "0")}`;
+const MODERATOR = String(1 << 13);
+/** Ids after the day the bot began adding posts by itself. */
+const id = (n: number) => `15880000000000000${String(n).padStart(2, "0")}`;
 const minutesAgo = (n: number) => new Date(NOW - n * 60_000).toISOString();
+const NOTICE = { content: "Posts with a code go on the website. Write **no site** to keep yours off.", changed: minutesAgo(24 * 60) };
 const FILE = { url: "https://cdn.discordapp.com/attachments/1/2/message.txt", content_type: "text/plain; charset=utf-8", size: V2.length };
 const IMAGE = { url: "https://cdn.discordapp.com/attachments/1/2/shot.png", content_type: "image/png" };
+const by = (player: string) => ({ id: player, username: "happy", global_name: "Happy" });
 const post = (n: number, over: Partial<ShowcaseMessage> = {}): ShowcaseMessage => ({
-  id: id(n), channel_id: SHOWCASE_CHANNEL, timestamp: minutesAgo(5), content: "",
-  author: { id: PLAYER, username: "happy", global_name: "Happy" }, attachments: [IMAGE, FILE], ...over,
-});
-/** What Discord gives back for a card the bot sent. */
-const sentCard = (n: number, over: number): ShowcaseMessage => ({
-  ...post(n, { attachments: [], author: { id: "1", username: "eclipse", global_name: null, bot: true } }),
-  components: replies.find((r) => r.message === id(over))!.body.components as ShowcaseMessage["components"],
+  id: id(n), channel_id: SHOWCASE_CHANNEL, timestamp: minutesAgo(10), content: "", author: by(PLAYER), attachments: [IMAGE, FILE], ...over,
 });
 type Button = { style: number; label: string; custom_id?: string; url?: string };
 const buttons = (components: unknown) => (components as { components: Button[] }[])[0].components;
+const marks = (n: number) => (channel!.find((m) => m.id === id(n))!.reactions ?? []).map((r) => r.emoji.name);
 const press = (custom_id: string, who = PLAYER, permissions = "0", locale = "en-US"): Interaction => ({
   type: 3, application_id: "1", token: "t", guild_id: "2", channel_id: SHOWCASE_CHANNEL, locale, guild_locale: "en-US",
   member: { user: { id: who }, permissions }, message: { id: "1400000000000000099", flags: 0 }, data: { name: "", custom_id },
@@ -81,149 +100,183 @@ const press = (custom_id: string, who = PLAYER, permissions = "0", locale = "en-
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
-  configured = true;
+  configured = canReact = hasAccount = true;
   fileBreaks = false;
-  hasAccount = true;
-  byMessage = {};
+  looks = {};
   byCode = {};
   channel = [];
-  refuses = [];
-  replies.length = imported.length = 0;
+  pins = [NOTICE];
+  replies.length = imported.length = removals.length = 0;
 });
 
-describe("the card under a showcase post", () => {
-  it("goes under a new post whose code came as a text file, quietly and without the file's picture", async () => {
+describe("a showcase post with a code", () => {
+  it("becomes its player's look, marked with a reaction and told once, quietly", async () => {
+    hasAccount = false;
     channel = [post(1)];
-    expect(await postCards(NOW)).toEqual({ posted: 1, failed: 0 });
-    expect(replies[0]).toMatchObject({ channel: SHOWCASE_CHANNEL, message: id(1), options: { quiet: true } });
-    expect(buttons(replies[0].body.components).map((b) => b.custom_id)).toEqual([`card:copy:${id(1)}`, `card:add:${id(1)}`]);
-    expect(replies[0].body.content).not.toContain("ECA1");
-    // Nothing is published by itself.
+    expect(await addNewPosts(NOW)).toEqual({ added: 1, failed: 0 });
+    expect(imported).toMatchObject([{ discordId: PLAYER, messageId: id(1) }]);
+    expect(marks(1)).toEqual(["🌐"]);
+    expect(replies).toHaveLength(1);
+    expect(replies[0]).toMatchObject({ message: id(1), options: { quiet: true } });
+    const look = looks[id(1)].id;
+    expect(replies[0].body.content).toContain("no site");
+    const [view, signIn, remove] = buttons(replies[0].body.components);
+    expect(view.url).toBe(`${siteUrl}/community-gallery/${look}`);
+    expect(signIn.url).toContain("/auth/login?provider=discord");
+    expect(remove.custom_id).toBe(`card:remove:${id(1)}:${look}`);
+
+    // The next runs leave it alone, and the player's later looks get the reaction alone.
+    expect(await addNewPosts(NOW)).toEqual({ added: 0, failed: 0 });
+    channel.push(post(2, { content: "ECA1:c2xvdCAxNSA0MjEK", attachments: [IMAGE] }));
+    expect(await addNewPosts(NOW)).toEqual({ added: 1, failed: 0 });
+    expect(marks(2)).toEqual(["🌐"]);
+    expect(replies).toHaveLength(1);
+  });
+
+  it("offers no sign-in to a player whose account has the look, and tells one whose older looks were added by hand", async () => {
+    looks = { "1400000000000000001": { id: LOOK, player: PLAYER } };
+    channel = [post(1)];
+    await addNewPosts(NOW);
+    expect(buttons(replies[0].body.components).map((b) => b.label)).toEqual(["View on the website", "Remove"]);
+  });
+
+  it("is left alone until the pinned notice is there, and when it is older than the notice", async () => {
+    channel = [post(1)];
+    pins = [{ content: "Show us your looks! https://eclipsewow.vercel.app", changed: NOTICE.changed }];
+    expect(await addNewPosts(NOW)).toEqual({ added: 0, failed: 0 });
+    pins = [{ ...NOTICE, changed: minutesAgo(9) }];
+    expect(await addNewPosts(NOW)).toEqual({ added: 0, failed: 0 });
+    expect(imported).toEqual([]);
+    expect(marks(1)).toEqual([]);
+    pins = null;
+    expect(await addNewPosts(NOW)).toEqual({ added: 0, failed: 1 });
+  });
+
+  it.each(["no site", "Vampire, No Site please", "nosite", "no-site", "без сайта", "Мой образ (Без сайта)"])("stays off the site when it says %j", async (words) => {
+    channel = [post(1, { content: words })];
+    expect(await addNewPosts(NOW)).toEqual({ added: 0, failed: 0 });
     expect(imported).toEqual([]);
   });
 
-  it("is sent once, however often the run comes, also after the look was added", async () => {
-    channel = [post(1)];
-    await postCards(NOW);
-    channel = [post(1), sentCard(2, 1)];
-    expect(await postCards(NOW)).toEqual({ posted: 0, failed: 0 });
-    const added = await cardButton(press(`card:add:${id(1)}`));
-    channel = [post(1), { ...sentCard(2, 1), components: added.data.components as ShowcaseMessage["components"] }];
-    expect(await postCards(NOW)).toEqual({ posted: 0, failed: 0 });
+  it("stays off when its player says so beside it, but not for another look or another player", async () => {
+    const words = (n: number, over: Partial<ShowcaseMessage>) => post(n, { content: "no site", attachments: [IMAGE], ...over });
+    channel = [words(1, {}), post(2)];
+    expect((await addNewPosts(NOW)).added).toBe(0);
+    channel = [words(1, { author: by(STRANGER) }), words(2, { attachments: [FILE] }), post(3)];
+    expect((await addNewPosts(NOW)).added).toBe(1);
+    expect(imported.map((l) => l.messageId)).toEqual([id(3)]);
   });
 
-  it("skips chat, pictures with no code, codes that are not one, bots and older posts", async () => {
+  it.each(["not on this site", "no sites here", "volcano site", "безсайтов"])("is not kept off by %j", async (words) => {
+    channel = [post(1, { content: words })];
+    expect((await addNewPosts(NOW)).added).toBe(1);
+  });
+
+  it("waits a few minutes, and skips chat, plain pictures, codes that are not one, bots and older posts", async () => {
     channel = [
-      post(1, { content: "Code?", attachments: [] }),
-      post(2, { attachments: [IMAGE] }),
-      post(3, { content: "ECA1:hello", attachments: [] }),
-      post(4, { author: { id: "1", username: "eclipse", global_name: null, bot: true } }),
-      post(5, { timestamp: minutesAgo(61) }),
+      post(1, { timestamp: minutesAgo(4) }),
+      post(2, { content: "Code?", attachments: [] }),
+      post(3, { attachments: [IMAGE], author: by(STRANGER) }),
+      post(4, { content: "ECA1:hello", attachments: [IMAGE] }),
+      post(5, { author: { ...by("1"), bot: true } }),
+      post(6, { timestamp: minutesAgo(181) }),
     ];
-    expect(await postCards(NOW)).toEqual({ posted: 0, failed: 0 });
+    expect(await addNewPosts(NOW)).toEqual({ added: 0, failed: 0 });
     expect(replies).toEqual([]);
   });
 
-  it("opens the look when the Gallery has it, from this post or published on the site", async () => {
-    byMessage = { [id(1)]: LOOK };
-    channel = [post(1)];
-    await postCards(NOW);
-    byMessage = {};
+  it("is marked, with nothing added or said, when the site has its look already", async () => {
     byCode = { [CODE]: LOOK };
-    await postCards(NOW);
-    for (const { body } of replies) {
-      const [copy, open] = buttons(body.components);
-      expect(copy.custom_id).toBe(`card:copy:${id(1)}`);
-      expect(open).toMatchObject({ style: 5, url: `${siteUrl}/community-gallery/${LOOK}` });
-    }
-    expect(replies).toHaveLength(2);
+    channel = [post(1)];
+    expect(await addNewPosts(NOW)).toEqual({ added: 0, failed: 0 });
+    expect(imported).toEqual([]);
+    expect(replies).toEqual([]);
+    expect(marks(1)).toEqual(["🌐"]);
   });
 
-  it("still reaches the other posts when one cannot be read or replied to", async () => {
+  it("is added once when Discord refuses the reaction, and marked by a later run", async () => {
+    canReact = false;
+    channel = [post(1)];
+    expect(await addNewPosts(NOW)).toEqual({ added: 1, failed: 1 });
+    canReact = true;
+    expect(await addNewPosts(NOW)).toEqual({ added: 0, failed: 0 });
+    expect(imported).toHaveLength(1);
+    expect(replies).toHaveLength(1);
+    expect(marks(1)).toEqual(["🌐"]);
+  });
+
+  it("is still added when another one breaks, and a run never adds many", async () => {
     fileBreaks = true;
-    refuses = [id(2)];
-    channel = [post(1, { attachments: [{ ...FILE, url: "https://cdn.discordapp.com/attachments/1/2/broken.txt" }] }), post(2), post(3)];
-    expect(await postCards(NOW)).toEqual({ posted: 1, failed: 2 });
-    expect(replies.map((r) => r.message)).toEqual([id(3)]);
+    channel = [post(0, { attachments: [{ ...FILE, url: "https://cdn.discordapp.com/attachments/1/2/broken.txt" }] }), ...Array.from({ length: 12 }, (_, i) => post(i + 1))];
+    expect(await addNewPosts(NOW)).toEqual({ added: 5, failed: 1 });
   });
 
-  it("never fills the channel in one run", async () => {
-    channel = Array.from({ length: 30 }, (_, i) => post(i));
-    expect((await postCards(NOW)).posted).toBe(10);
-  });
-
-  it("does nothing when the bot is not set up, and says a refused channel failed", async () => {
+  it("waits for the bot to be set up, and says a refused channel failed", async () => {
     configured = false;
     channel = [post(1)];
-    expect(await postCards(NOW)).toEqual({ posted: 0, failed: 0 });
+    expect(await addNewPosts(NOW)).toEqual({ added: 0, failed: 0 });
     configured = true;
     channel = null;
-    expect(await postCards(NOW)).toEqual({ posted: 0, failed: 1 });
+    expect(await addNewPosts(NOW)).toEqual({ added: 0, failed: 1 });
   });
 });
 
-describe("a card's buttons", () => {
-  it("give anyone the short code, for them alone", async () => {
+describe("the card's buttons", () => {
+  const added = async () => {
     channel = [post(1)];
-    const { type, data } = await cardButton(press(`card:copy:${id(1)}`, STRANGER));
-    expect(type).toBe(4);
-    expect(data.flags).toBe(64);
-    expect(data.content!.endsWith(`\n\`\`\`\n${CODE}\n\`\`\``)).toBe(true);
-    // Whoever wants a look is one click from the others.
-    expect(buttons(data.components)).toEqual([{ type: 2, style: 5, label: "See more looks", url: `${siteUrl}/community-gallery` }]);
-    expect((await cardButton(press(`card:copy:${id(1)}`, STRANGER, "0", "ru"))).data.content).toContain("Скопируйте");
-  });
+    await addNewPosts(NOW);
+    return looks[id(1)].id;
+  };
 
-  it("invites a player with no account to sign in for the look, and nobody else", async () => {
-    channel = [post(1)];
-    hasAccount = false;
-    const { type, data, note } = await cardButton(press(`card:add:${id(1)}`));
-    // The card everyone reads stays as it is for any other look.
-    expect(type).toBe(7);
-    expect(JSON.stringify(data)).not.toContain("/auth/login");
-    const url = buttons(data.components)[1].url!;
-    expect(note).toMatchObject({ flags: 64, allowed_mentions: { parse: [] } });
-    expect(note!.content).toContain(url);
-    expect(buttons(note!.components)[0]).toMatchObject({
-      style: 5, url: `${siteUrl}/auth/login?provider=discord&next=${encodeURIComponent(url.slice(siteUrl.length))}`,
-    });
-
-    // A moderator who adds it cannot sign in for its player.
-    expect((await cardButton(press(`card:add:${id(1)}`, STRANGER, String(1 << 13)))).note).toBeUndefined();
-    hasAccount = true;
-    expect((await cardButton(press(`card:add:${id(1)}`))).note).toBeUndefined();
-    // Already in the Gallery, maybe as somebody else's.
-    hasAccount = false;
-    byMessage = { [id(1)]: LOOK };
-    expect((await cardButton(press(`card:add:${id(1)}`))).note).toBeUndefined();
-  });
-
-  it("add the look for its player or a moderator, credited to the player, and the card then opens it", async () => {
-    channel = [post(1)];
-    const refused = await cardButton(press(`card:add:${id(1)}`, STRANGER));
-    expect(refused.type).toBe(4);
-    expect(refused.data.flags).toBe(64);
-    expect(refused.data.content).toMatch(/only the player who posted/i);
-    expect(imported).toEqual([]);
-
-    for (const [who, permissions] of [[PLAYER, "0"], [STRANGER, String(1 << 13)]]) {
-      const { type, data } = await cardButton(press(`card:add:${id(1)}`, who, permissions));
+  it("take the look off for its player or a moderator, and it stays off", async () => {
+    for (const [who, permissions] of [[PLAYER, "0"], [STRANGER, MODERATOR]]) {
+      looks = {};
+      const look = await added();
+      const { type, data } = await cardButton(press(`card:remove:${id(1)}:${look}`, who, permissions));
       expect(type).toBe(7);
       expect(data.allowed_mentions).toEqual({ parse: [] });
-      const [copy, open] = buttons(data.components);
-      expect(copy.custom_id).toBe(`card:copy:${id(1)}`);
-      expect(open.url).toMatch(/\/community-gallery\/[0-9a-f-]{36}$/);
-      expect(imported.pop()).toMatchObject({ discordId: PLAYER, messageId: id(1) });
+      expect(data.content).toMatch(/removed/i);
+      expect(buttons(data.components).map((b) => b.custom_id)).toEqual([`card:add:${id(1)}`]);
+      expect(looks).toEqual({});
+      expect(marks(1)).toEqual(["🚫"]);
+      expect(await addNewPosts(NOW)).toEqual({ added: 0, failed: 0 });
     }
   });
 
-  it("say so when the post or its code is gone", async () => {
-    for (const messages of [[], [post(1, { attachments: [IMAGE] })]]) {
-      channel = messages;
-      const { data } = await cardButton(press(`card:copy:${id(1)}`));
-      expect(data.content).toMatch(/gone/i);
+  it("refuse anyone else, privately, whichever they press", async () => {
+    const look = await added();
+    for (const button of [`card:remove:${id(1)}:${look}`, `card:add:${id(1)}`]) {
+      const { type, data } = await cardButton(press(button, STRANGER));
+      expect(type).toBe(4);
+      expect(data.flags).toBe(64);
+      expect(data.content).toMatch(/only the player who posted/i);
+    }
+    expect(looks[id(1)].id).toBe(look);
+    expect(marks(1)).toEqual(["🌐"]);
+  });
+
+  it("put it back", async () => {
+    await cardButton(press(`card:remove:${id(1)}:${await added()}`));
+    const { type, data } = await cardButton(press(`card:add:${id(1)}`));
+    expect(type).toBe(7);
+    expect(buttons(data.components).at(-1)!.custom_id).toBe(`card:remove:${id(1)}:${looks[id(1)].id}`);
+    expect(marks(1)).toEqual(["🌐"]);
+  });
+
+  it("still take the look off once its post is deleted, but cannot put it back", async () => {
+    const look = await added();
+    channel = [];
+    expect((await cardButton(press(`card:remove:${id(1)}:${look}`))).type).toBe(7);
+    expect(looks).toEqual({});
+    expect((await cardButton(press(`card:add:${id(1)}`))).data.content).toMatch(/gone/i);
+  });
+
+  it("say a button from an older card is gone", async () => {
+    for (const old of [`card:copy:${id(1)}`, "card:else:1"]) {
+      const { type, data } = await cardButton(press(old));
+      expect(type).toBe(4);
       expect(data.flags).toBe(64);
     }
-    expect((await cardButton(press("card:else:1"))).data.flags).toBe(64);
+    expect(removals).toEqual([]);
   });
 });
