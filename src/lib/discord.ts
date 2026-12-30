@@ -25,6 +25,7 @@ export function codeBlock(code: string): string | null {
 }
 
 export interface Embed {
+  author?: { name: string };
   title?: string;
   url?: string;
   description?: string;
@@ -34,6 +35,9 @@ export interface Embed {
   footer?: { text: string };
   fields?: { name: string; value: string; inline?: boolean }[];
 }
+
+/** A button that opens a page: the only kind a channel webhook may send. */
+export interface LinkButton { label: string; url: string }
 
 /** The wait before trying again when Discord is down or out of reach. Tests shorten it. */
 export const pace = { retryMs: 1000 };
@@ -53,6 +57,13 @@ export async function retryAfter(res: Response | null, attempt: number): Promise
   return !res || res.status >= 500 ? pace.retryMs * attempt : null;
 }
 
+/** Discord drops a channel webhook's buttons unless the address asks for them. */
+function withComponents(hook: string): string {
+  const url = new URL(hook);
+  url.searchParams.set("with_components", "true");
+  return url.href;
+}
+
 /**
  * Posts to a channel webhook. It is tried once more when Discord says it is sending too fast,
  * is down or cannot be reached. A post that only gets one chance can ask for more tries, and
@@ -60,14 +71,20 @@ export async function retryAfter(res: Response | null, attempt: number): Promise
  * when it did not go out.
  */
 export async function postWebhook(
-  hook: string, embeds: Embed[], { tries = 2, maxWaitMs = 5000 }: { tries?: number; maxWaitMs?: number } = {},
+  hook: string, embeds: Embed[],
+  { tries = 2, maxWaitMs = 5000, buttons = [] }: { tries?: number; maxWaitMs?: number; buttons?: LinkButton[] } = {},
 ): Promise<boolean> {
+  const address = buttons.length ? withComponents(hook) : hook;
+  const components = buttons.map((b) => ({ type: 2, style: 5, ...b }));
+  const body = JSON.stringify({
+    allowed_mentions: NO_MENTIONS, embeds, ...(buttons.length ? { components: [{ type: 1, components }] } : {}),
+  });
   for (let attempt = 1; ; attempt++) {
     // Never logged as it is: an error about the address could carry the webhook's secret.
-    const res = await fetch(hook, {
+    const res = await fetch(address, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ allowed_mentions: NO_MENTIONS, embeds }),
+      body,
       signal: AbortSignal.timeout(DISCORD_TIMEOUT_MS),
     }).catch(() => null);
     if (res?.ok) return true;

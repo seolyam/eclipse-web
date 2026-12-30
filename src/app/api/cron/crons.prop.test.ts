@@ -28,7 +28,7 @@ vi.mock("@/lib/data/admin", () => ({
   recordLookOfTheWeek: () => run("record", record),
   sweepGamePictures: () => run("sweep", "ok", 0),
 }));
-vi.mock("@/lib/discord-roles", () => ({ crownLookOfTheWeek: () => run("crown", crown) }));
+vi.mock("@/lib/discord-roles", () => ({ crownLookOfTheWeek: () => run("crown", crown), weekRoleMention: () => "<@&123456789012345678>" }));
 vi.mock("@/lib/linked-roles", () => ({ syncLinkedRoles: () => run("linked", "ok", linkedRun) }));
 vi.mock("@/lib/site-check", () => ({ checkSite: () => run("check", "ok", []) }));
 vi.mock("@/app/api/discord/interactions/showcase-card", () => ({ postCards: () => run("cards", "ok", cards) }));

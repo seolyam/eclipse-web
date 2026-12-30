@@ -24,7 +24,9 @@ const crowned: (string | null)[] = [];
 let rolesFail = false;
 let rolesHang = false;
 const order: string[] = [];
+let mention: string | null = null;
 vi.mock("@/lib/discord-roles", () => ({
+  weekRoleMention: () => mention,
   crownLookOfTheWeek: async (look: string | null) => {
     order.push("roles");
     if (rolesHang) await new Promise(() => {});
@@ -69,6 +71,7 @@ const call = (auth?: string) =>
 
 beforeEach(() => {
   pick = null;
+  mention = null;
   databaseDown = false;
   sent.length = 0;
   crowned.length = 0;
@@ -117,8 +120,9 @@ describe("the weekly Discord post", () => {
     const res = await call("Bearer cron-secret");
     expect(await res.json()).toEqual({ posted: true, id: post.id });
     expect(sent).toHaveLength(1);
-    expect(sent[0].url).toBe(HOOK);
+    expect(sent[0].url).toBe(`${HOOK}?with_components=true`);
     const embed = (sent[0].body.embeds as Record<string, unknown>[])[0];
+    expect(embed.author).toEqual({ name: "⭐ Look of the Week" });
     expect(embed.title).toBe("Frost in the Fens");
     expect(embed.url).toBe(`${siteUrl}/community-gallery/${post.id}`);
     expect(embed.description).toContain("4 upvotes");
@@ -133,11 +137,31 @@ describe("the weekly Discord post", () => {
     expect(embed.description).toContain("Kira\\_\\*the\\*\\_Bold");
   });
 
-  it("shows the code in a block Discord gives a copy button", async () => {
+  it("links to the look and the Gallery with buttons, and leaves the long code to the look's page", async () => {
     pick = { post, votes: 4 };
     await call("Bearer cron-secret");
-    const embed = (sent[0].body.embeds as Record<string, unknown>[])[0];
-    expect(embed.description).toContain("```\nECA1:c2xvdCAwIDEK\n```");
+    const [row] = sent[0].body.components as { components: { style: number; url: string }[] }[];
+    expect(row.components.map((b) => [b.style, b.url])).toEqual([
+      [5, `${siteUrl}/community-gallery/${post.id}`],
+      [5, `${siteUrl}/community-gallery`],
+    ]);
+    expect(JSON.stringify(sent[0].body)).not.toContain("ECA1:");
+  });
+
+  it("names the role the winner wears, and only when there is one to hand out", async () => {
+    pick = { post, votes: 4 };
+    await call("Bearer cron-secret");
+    mention = "<@&123456789012345678>";
+    await call("Bearer cron-secret");
+    const [without, named] = sent.map((s) => (s.body.embeds as { description: string }[])[0].description);
+    expect(without).not.toContain("role");
+    expect(named).toContain("<@&123456789012345678> role until next Monday");
+  });
+
+  it("congratulates nobody by name when the look has no creator", async () => {
+    pick = { post: { ...post, author: null } as OutfitPost, votes: 4 };
+    await call("Bearer cron-secret");
+    expect((sent[0].body.embeds as { description: string }[])[0].description).toMatch(/^This look got 4 upvotes/);
   });
 
   it("leaves the image out when the look has no screenshot", async () => {
@@ -227,7 +251,7 @@ describe("the weekly Discord post", () => {
   it("counts one upvote as one upvote", async () => {
     pick = { post, votes: 1 };
     await call("Bearer cron-secret");
-    expect((sent[0].body.embeds as { description: string }[])[0].description).toContain("with 1 upvote, by");
+    expect((sent[0].body.embeds as { description: string }[])[0].description).toContain("got 1 upvote,");
   });
 
   it("takes no role back and fails when the database cannot answer, which is not a quiet week", async () => {

@@ -2,8 +2,7 @@ import { after } from "next/server";
 import { repository } from "@/lib/data";
 import { adminConfigured, recordLookOfTheWeek } from "@/lib/data/admin";
 import { AMBER, plain, postWebhook } from "@/lib/discord";
-import { crownLookOfTheWeek } from "@/lib/discord-roles";
-import { wearIt } from "@/lib/look-feed";
+import { crownLookOfTheWeek, weekRoleMention } from "@/lib/discord-roles";
 import { siteUrl } from "@/lib/site";
 
 // Called by Vercel's scheduler (vercel.json crons) every Monday. It posts the look of
@@ -22,6 +21,15 @@ async function roles(winner: string | null) {
   ]);
   if (crown.status === "rejected") console.error("The Look of the Week role failed:", crown.reason);
   if (record.status === "rejected") console.error("Recording the Look of the Week failed:", record.reason);
+}
+
+/** The award's words: who won, with how many upvotes, and what they wear for it. */
+function award(author: string | null, votes: number): string {
+  const upvotes = `${votes.toLocaleString("en-US")} ${votes === 1 ? "upvote" : "upvotes"}`;
+  const won = `${author ? `Congratulations, **${plain(author)}**! Your` : "This"} look got ${upvotes}, `
+    + "the most of any look posted in the last seven days.";
+  const role = weekRoleMention();
+  return author && role ? `${won}\n\nYou wear the ${role} role until next Monday.` : won;
 }
 
 export async function GET(request: Request) {
@@ -45,17 +53,23 @@ export async function GET(request: Request) {
 
   const { post, votes } = pick;
   const url = `${siteUrl}/community-gallery/${post.id}`;
-  const by = post.author ? `, by ${plain(post.author)}` : "";
-  const upvotes = `${votes.toLocaleString("en-US")} ${votes === 1 ? "upvote" : "upvotes"}`;
   // Nothing runs this again before next Monday, so it waits out more than other posts do.
   const posted = await postWebhook(hook, [{
+    author: { name: "⭐ Look of the Week" },
     title: post.title.slice(0, 256),
     url,
-    description: wearIt(`The most upvoted of the looks posted in the last seven days, with ${upvotes}${by}.`, post.code),
+    description: award(post.author, votes),
     color: AMBER,
     ...(post.gallery.length ? { image: { url: `${url}/cover` } } : {}),
-    footer: { text: "Look of the week" },
-  }], { tries: 5, maxWaitMs: 30_000 });
+    footer: { text: "Want to be next? Post a look in the Community Gallery and collect upvotes." },
+  }], {
+    tries: 5,
+    maxWaitMs: 30_000,
+    buttons: [
+      { label: "See the look and copy its code", url },
+      { label: "Open the Community Gallery", url: `${siteUrl}/community-gallery` },
+    ],
+  });
   if (!posted) return Response.json({ posted: false }, { status: 502 });
   return Response.json({ posted: true, id: post.id });
 }

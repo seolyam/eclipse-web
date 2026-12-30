@@ -76,7 +76,9 @@ describe("the Look of the Week role", () => {
 
 describe("with a piece of the setup missing", () => {
   it("hands nothing out", async () => {
+    expect(roles.weekRoleMention()).toBe(`<@&${WEEK}>`);
     vi.stubEnv("DISCORD_WEEK_ROLE_ID", "");
+    expect(roles.weekRoleMention()).toBeNull();
     vi.stubEnv("DISCORD_BOT_TOKEN", "");
     await roles.crownLookOfTheWeek("look-1");
     expect(calls).toEqual([]);

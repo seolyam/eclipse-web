@@ -12,6 +12,12 @@ const weekRole = () => process.env.DISCORD_WEEK_ROLE_ID ?? "";
 const ready = (role: string) => Boolean(role && guild() && botConfigured() && adminConfigured());
 
 /**
+ * The weekly role as Discord shows it in an embed, by name and colour, where it pings no one.
+ * Null when the site hands no role out, so nothing promises one.
+ */
+export const weekRoleMention = () => (ready(weekRole()) ? `<@&${weekRole()}>` : null);
+
+/**
  * Moves the Look of the Week role to the winner's player, or takes it back in a quiet week.
  * A player Discord failed to take it from stays on the list, and is asked for again next week.
  */
