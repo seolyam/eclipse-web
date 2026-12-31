@@ -142,11 +142,11 @@ export default async function LoadoutsPage({ searchParams }: Props) {
     return (
       <main id="main" className="wrap flex flex-col gap-8 py-10">
         {head}
-        <section aria-labelledby="sets-heading" className="flex flex-col gap-3">
+        <section id="link-game" aria-labelledby="sets-heading" className="flex flex-col gap-3">
           <h2 id="sets-heading" className={HEADING}>{t("yours")}</h2>
           {repository.live ? (
             <div className="flex max-w-sm flex-col gap-3">
-              <p className="text-sm text-ink-dim">{t("signInNote")}</p>
+              <p className="text-sm text-ink-dim">{t("signInNote")} {t("gamesLead")}</p>
               <SignInOptions />
             </div>
           ) : (
@@ -205,7 +205,7 @@ export default async function LoadoutsPage({ searchParams }: Props) {
         )}
       </section>
 
-      <section aria-labelledby="games-heading" className="flex max-w-xl flex-col gap-3">
+      <section id="link-game" aria-labelledby="games-heading" className="flex max-w-xl flex-col gap-3">
         <h2 id="games-heading" className={HEADING}>{t("games")}</h2>
         {links.length > 0 ? (
           <ul>{links.map((link) => <Linked key={link.id} link={link} now={now} />)}</ul>

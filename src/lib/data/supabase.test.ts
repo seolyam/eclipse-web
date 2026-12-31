@@ -646,6 +646,11 @@ describe("the Supabase adapter", () => {
     expect(requests[0].searchParams.get("gallery")).toBe("neq.{}");
   });
 
+  it("filters to looks posted since a moment", async () => {
+    await repo.listOutfits({ sort: "newest", since: "2026-12-24T00:00:00.000Z" });
+    expect(requests[0].searchParams.get("created_at")).toBe("gte.2026-12-24T00:00:00.000Z");
+  });
+
   it("filters to looks wearing one item, read from their codes by the database", async () => {
     await repo.listOutfits({ sort: "top", item: 1339122 });
     expect(requests[0].searchParams.get("items")).toBe("cs.{1339122}");

@@ -201,6 +201,7 @@ const outfitRows = (
   // The rows say who may read a private look; a list says whether it wants them.
   if (!f.includePrivate) query = query.eq("is_private", false);
   if (f.captured) query = query.neq("gallery", "{}");
+  if (f.since) query = query.gte("created_at", f.since);
   if (f.authorId) query = query.eq("author_id", f.authorId);
   // IS DISTINCT FROM, not <>: a look from the Discord showcase has no author until its
   // player signs in, and `null <> id` is unknown, which would leave it out.

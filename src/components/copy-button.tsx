@@ -2,15 +2,19 @@
 
 import { Check, Copy } from "lucide-react";
 import { useTranslations } from "next-intl";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { copiedLook } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { copyText, copyTextWhenReady } from "@/lib/clipboard";
 import { codeWithPicture } from "@/lib/code-with-picture";
+import { useAccount } from "@/lib/use-account";
 import { cn } from "@/lib/utils";
 
 const CONFIRM_MS = 1800;
+/** Long enough to read the way to skip pasting, and to press it. */
+const HINT_MS = 9000;
 
 export function CopyButton({
   code,
@@ -41,6 +45,9 @@ export function CopyButton({
 }) {
   const t = useTranslations("copy");
   const text = label ?? t("label");
+  const [account, , checking] = useAccount(Boolean(look));
+  // Someone whose game is linked, or may be, is not told to link it.
+  const canLink = Boolean(look) && !checking && (!account || account.linked === false);
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -61,7 +68,15 @@ export function CopyButton({
     setCopied(true);
     // Counting is the server's job and never the visitor's problem: a failure stays silent.
     if (look) copiedLook(look).catch(() => {});
-    toast.success(toastTitle ?? t("toast"), { description: toastHint ?? t("hint") });
+    toast.success(toastTitle ?? t("toast"), canLink && !toastHint
+      ? {
+          description: t.rich("hintLink", {
+            hint: t("hint"),
+            link: (c) => <Link href="/loadouts#link-game" className="underline underline-offset-2">{c}</Link>,
+          }),
+          duration: HINT_MS,
+        }
+      : { description: toastHint ?? t("hint") });
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setCopied(false), CONFIRM_MS);
   }
