@@ -1,6 +1,8 @@
 import { getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { MoreLooks } from "@/components/more-looks";
 import { OutfitDetail } from "@/components/outfit-detail";
 import { resolveOutfit } from "@/lib/catalog";
 import { decodeOutfit } from "@/lib/codec/outfit";
@@ -53,6 +55,10 @@ export default async function OutfitPage({ params, searchParams }: Props) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: lookStructuredData(post, describe(post, t)) }} />
       )}
       <OutfitDetail post={post} commentPage={comments} />
+      {/* Last on the page, so it never holds the look back. */}
+      <Suspense fallback={null}>
+        <MoreLooks post={post} />
+      </Suspense>
     </main>
   );
 }

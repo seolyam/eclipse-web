@@ -483,7 +483,8 @@
     }
   },
   "home": {
-    "featured": "From the Community Gallery",
+    "featured": "New in the Community Gallery",
+    "week": "{count, plural, one {# new look} other {# new looks}} this week, every one a code away from your character.",
     "community": "Looks the community has dressed, every one a code away from your character.",
     "sets": "Real item sets from the game, every one a code away from your character.",
     "open": "Open the Community Gallery"
@@ -773,6 +774,11 @@
     "metaPlain": "An Eclipse look. Copy the code and wear it in game.",
     "metaTitle": "Outfit"
   },
+  "moreLooks": {
+    "alike": "More looks like this",
+    "more": "More from the Community Gallery",
+    "all": "See all"
+  },
   "lookMenu": {
     "saved": "Saved. Find it under Bookmarks in your account menu.",
     "unsaved": "Removed from your bookmarks",
@@ -803,6 +809,7 @@
     "label": "Copy code",
     "toast": "Code copied",
     "hint": "Paste it with Import in the game.",
+    "hintLink": "{hint} Or <link>link your game once</link> and skip the pasting.",
     "refused": "The browser refused the clipboard. Select the code and copy it by hand.",
     "copied": "Copied"
   },
@@ -811,6 +818,8 @@
     "sentHint": "It arrives with your next sync. Open the Loadout page in Eclipse to get it sooner.",
     "savedToSets": "Saved to your sets as \"{name}\"",
     "linkHint": "Link your game to get it there.",
+    "signIn": "Sign in to send looks to your game",
+    "signInLink": "Sign in with Discord",
     "button": "Send to game"
   },
   "reportReason": {
