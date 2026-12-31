@@ -77,6 +77,8 @@ export interface OutfitFilters {
   tag?: string | null;
   /** Only looks with a real studio capture: what the Showcase lists. */
   captured?: boolean;
+  /** Only looks posted at or after this moment, an ISO date. */
+  since?: string | null;
   /** Only looks this account published. */
   authorId?: string | null;
   /** Every look but this account's: the community list beside your own. */
@@ -128,6 +130,8 @@ export interface Account {
   provider: string | null;
   /** May delete any look, not only their own. */
   moderator: boolean;
+  /** Whether a game is linked. Only /api/account says; missing means nobody asked, or it could not tell. */
+  linked?: boolean;
 }
 
 /** A game linked to an account. Only its owner ever sees this. */

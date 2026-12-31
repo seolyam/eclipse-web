@@ -4,8 +4,9 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 let account: unknown = null;
+let games: () => Promise<unknown[]> = async () => [];
 vi.mock("@/lib/data", () => ({
-  repository: { getAccount: async () => account, searchIndex: async () => [], listCreators: async () => [] },
+  repository: { getAccount: async () => account, listGameLinks: () => games(), searchIndex: async () => [], listCreators: async () => [] },
 }));
 const { GET: items } = await import("./items/route");
 const { GET: sets } = await import("./sets/route");
@@ -51,6 +52,11 @@ describe("who may keep an answer", () => {
     expect(ask(sets, {}).headers.get("cache-control")).toMatch(/^public/);
     expect((await search()).headers.get("cache-control")).toMatch(/^public/);
     expect((await who()).headers.get("cache-control")).toBe("private, no-store");
+    expect(await (await who()).json()).toEqual({ account: { id: "a", name: "Kira", linked: false } });
+    games = async () => [{}];
+    expect(await (await who()).json()).toEqual({ account: { id: "a", name: "Kira", linked: true } });
+    // Not knowing is not "no": the account still answers, and nobody is told to link again.
+    games = () => Promise.reject(new Error("no database"));
     expect(await (await who()).json()).toEqual({ account });
   });
 });

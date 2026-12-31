@@ -7,6 +7,7 @@ import { OutfitCard, OutfitPoster } from "@/components/outfit-card";
 import { Icon } from "@/components/site/icons";
 import { Download, Features, Hero, Support } from "@/components/site/landing";
 import { repository } from "@/lib/data";
+import { requestTime } from "@/lib/ago";
 import { siteStructuredData } from "@/lib/seo";
 import { OPEN_GRAPH } from "@/lib/site";
 
@@ -15,9 +16,18 @@ export const metadata: Metadata = {
   openGraph: { ...OPEN_GRAPH, url: "/" },
 };
 
-/** Real captures once players have posted them, and real looks until then. */
+const WEEK_MS = 7 * 86_400_000;
+
+/**
+ * The newest captures, so the page has something new each visit; the week's favourite has
+ * its own section above. Real looks until players have posted captures.
+ */
 async function FeaturedLooks() {
-  const { posts: captures } = await repository.listOutfits({ sort: "top", captured: true, pageSize: 4 });
+  const since = new Date(requestTime() - WEEK_MS).toISOString();
+  const [{ posts: captures }, { total: week }] = await Promise.all([
+    repository.listOutfits({ sort: "newest", captured: true, pageSize: 8 }),
+    repository.listOutfits({ sort: "newest", since, pageSize: 1 }),
+  ]);
   const looks = captures.length ? [] : (await repository.listOutfits({ sort: "top", pageSize: 4 })).posts;
   if (!captures.length && !looks.length) return null;
   const community = captures.length > 0 || looks.some((post) => post.authorId || post.sharedOnDiscord);
@@ -29,12 +39,10 @@ async function FeaturedLooks() {
           <header className="section__head">
             <h2 id="featured-heading">{t("featured")}</h2>
             <p>
-              {community
-                ? t("community")
-                : t("sets")}
+              {week > 0 ? t("week", { count: week }) : community ? t("community") : t("sets")}
             </p>
           </header>
-          <Link href={captures.length ? "/community-gallery?pictures=true" : "/community-gallery"} className="btn btn--ghost btn--sm">
+          <Link href={captures.length ? "/community-gallery?pictures=true&sort=newest" : "/community-gallery"} className="btn btn--ghost btn--sm">
             <span>{t("open")}</span><Icon id="i-arrow" />
           </Link>
         </div>
