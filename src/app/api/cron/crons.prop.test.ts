@@ -26,6 +26,8 @@ vi.mock("@/lib/data", () => ({ repository: { lookOfTheWeek: () => run("lookOfThe
 vi.mock("@/lib/data/admin", () => ({
   adminConfigured: () => true,
   recordLookOfTheWeek: () => run("record", record),
+  mostCopied: async () => [],
+  markCopies: async () => null,
   sweepGamePictures: () => run("sweep", "ok", 0),
 }));
 vi.mock("@/lib/discord-roles", () => ({ crownLookOfTheWeek: () => run("crown", crown), weekRoleMention: () => "<@&123456789012345678>" }));

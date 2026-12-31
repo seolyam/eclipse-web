@@ -37,9 +37,13 @@ vi.mock("@/lib/discord-roles", () => ({
 
 let recorded = 0;
 let adminOn = true;
+let marked = 0;
+let favourites: () => Promise<unknown[]> = async () => [];
 vi.mock("@/lib/data/admin", () => ({
   adminConfigured: () => adminOn,
   recordLookOfTheWeek: async () => (recorded++, null),
+  mostCopied: () => favourites(),
+  markCopies: async () => (marked++, null),
 }));
 
 const { GET } = await import("./route");
@@ -80,6 +84,8 @@ beforeEach(() => {
   order.length = 0;
   later.length = 0;
   recorded = 0;
+  marked = 0;
+  favourites = async () => [];
   adminOn = true;
   vi.stubEnv("CRON_SECRET", "cron-secret");
   vi.stubEnv("DISCORD_WEBHOOK_URL", HOOK);
@@ -146,6 +152,40 @@ describe("the weekly Discord post", () => {
       [5, `${siteUrl}/community-gallery`],
     ]);
     expect(JSON.stringify(sent[0].body)).not.toContain("ECA1:");
+  });
+
+  const fields = (n = 0) => (sent[n].body.embeds as { fields?: { name: string; value: string }[] }[])[0].fields;
+
+  it("names the looks people copied most, each a link, with names as plain text", async () => {
+    favourites = async () => [
+      { outfit_id: "22222222-2222-4222-8222-222222222222", title: "Love [Witch]", author: "Ed_vin_", copies: 12 },
+      { outfit_id: "44444444-4444-4444-8444-444444444444", title: "Ember", author: null, copies: 3 },
+    ];
+    pick = { post, votes: 4 };
+    await call("Bearer cron-secret");
+    expect(fields()).toEqual([{
+      name: "Most copied this week",
+      value: `[Love \\[Witch\\]](${siteUrl}/community-gallery/22222222-2222-4222-8222-222222222222) by **Ed\\_vin\\_** · 12 copies\n`
+        + `[Ember](${siteUrl}/community-gallery/44444444-4444-4444-8444-444444444444) · 3 copies`,
+    }]);
+  });
+
+  it("goes out without them when nothing was copied, or they cannot be read", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    pick = { post, votes: 4 };
+    await call("Bearer cron-secret");
+    favourites = () => Promise.reject(new Error("timeout"));
+    expect(await (await call("Bearer cron-secret")).json()).toEqual({ posted: true, id: post.id });
+    expect([fields(0), fields(1)]).toEqual([undefined, undefined]);
+  });
+
+  it("starts the next week's count every Monday, a quiet one too", async () => {
+    await call("Bearer cron-secret");
+    await settle();
+    pick = { post, votes: 4 };
+    await call("Bearer cron-secret");
+    await settle();
+    expect(marked).toBe(2);
   });
 
   it("names the role the winner wears, and only when there is one to hand out", async () => {

@@ -18,7 +18,8 @@ import { SCREENSHOT_TYPE } from "./compress";
 // the bot asks a player for a code. 20261128120000_discord_look_buttons.sql upvotes and
 // sends looks to the game from the bot's look replies, as the site account of the Discord
 // account that clicked. 20261230090000_discord_remove_look.sql removes a look the bot added,
-// for its player or a moderator. Keep it that narrow: anything added here runs with full power
+// for its player or a moderator. 20261231090000_most_copied.sql lists the week's most copied
+// looks for the Monday post. Keep it that narrow: anything added here runs with full power
 // over the database.
 
 const secretKey = () => process.env.SUPABASE_SECRET_KEY ?? "";
@@ -44,6 +45,14 @@ async function call<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
  * itself; a second run in the same week records nothing. Returns the look it recorded.
  */
 export const recordLookOfTheWeek = () => call<string | null>("record_look_of_the_week");
+
+export interface CopiedLook { outfit_id: string; title: string; author: string | null; copies: number }
+
+/** The public looks visitors copied most since the last mark, at most three. */
+export const mostCopied = () => call<CopiedLook[]>("most_copied");
+
+/** Starts counting the next week's copies. */
+export const markCopies = () => call<null>("mark_copies");
 
 /** The Discord account behind a look, or null for one of the game's own sets. */
 export const discordIdOfLook = (look: string) => call<string | null>("discord_id_of_look", { look });
