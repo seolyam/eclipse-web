@@ -1,13 +1,14 @@
 import { after } from "next/server";
 import { repository } from "@/lib/data";
-import { adminConfigured, recordLookOfTheWeek } from "@/lib/data/admin";
+import { adminConfigured, type CopiedLook, markCopies, mostCopied, recordLookOfTheWeek } from "@/lib/data/admin";
 import { AMBER, plain, postWebhook } from "@/lib/discord";
 import { crownLookOfTheWeek, weekRoleMention } from "@/lib/discord-roles";
 import { siteUrl } from "@/lib/site";
 
 // Called by Vercel's scheduler (vercel.json crons) every Monday. It posts the look of
 // the week to the community Discord through DISCORD_WEBHOOK_URL, records the win for its
-// creator's profile badge, and moves the Look of the Week role to its player. A quiet
+// creator's profile badge, and moves the Look of the Week role to its player. The same post
+// names the looks visitors copied most, so their creators hear that people wear them. A quiet
 // week posts nothing and takes the role back: the site only shows what was recorded.
 
 /**
@@ -15,13 +16,36 @@ import { siteUrl } from "@/lib/site";
  * post is out, and each one's failure is logged without stopping the others.
  */
 async function roles(winner: string | null) {
-  const [crown, record] = await Promise.allSettled([
+  const [crown, record, mark] = await Promise.allSettled([
     crownLookOfTheWeek(winner),
     winner && adminConfigured() ? recordLookOfTheWeek() : null,
+    // Every Monday, a quiet one too: the next post counts one week, not two.
+    adminConfigured() ? markCopies() : null,
   ]);
   if (crown.status === "rejected") console.error("The Look of the Week role failed:", crown.reason);
   if (record.status === "rejected") console.error("Recording the Look of the Week failed:", record.reason);
+  if (mark.status === "rejected") console.error("Starting the next week of copies failed:", mark.reason);
 }
+
+/** How long the copies may hold the post back: it is worth more than they are. */
+const COPIES_WAIT_MS = 5000;
+
+/** The week's most copied looks, or none when they cannot be read: the post goes out either way. */
+async function copied(): Promise<CopiedLook[]> {
+  if (!adminConfigured()) return [];
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("no answer in time")), COPIES_WAIT_MS);
+  });
+  return Promise.race([mostCopied(), late]).catch((error: unknown) => {
+    console.error("The most copied looks could not be read:", error);
+    return [];
+  }).finally(() => clearTimeout(timer));
+}
+
+const copiedLine = ({ outfit_id, title, author, copies }: CopiedLook) =>
+  // A title's brackets would end the link early, so plain() escapes them with the rest.
+  `[${plain(title.slice(0, 100))}](${siteUrl}/community-gallery/${outfit_id})${author ? ` by **${plain(author)}**` : ""} · ${copies} ${copies === 1 ? "copy" : "copies"}`;
 
 /** The award's words: who won, with how many upvotes, and what they wear for it. */
 function award(author: string | null, votes: number): string {
@@ -47,6 +71,7 @@ export async function GET(request: Request) {
   });
   if (!read) return Response.json({ posted: false }, { status: 500 });
   const { pick } = read;
+  const favourites = hook && pick ? await copied() : [];
   // Registered here so a quiet week or a refused post still moves the roles.
   after(() => roles(pick?.post.id ?? null));
   if (!hook || !pick) return Response.json({ posted: false });
@@ -60,6 +85,7 @@ export async function GET(request: Request) {
     url,
     description: award(post.author, votes),
     color: AMBER,
+    ...(favourites.length ? { fields: [{ name: "Most copied this week", value: favourites.map(copiedLine).join("\n").slice(0, 1024) }] } : {}),
     ...(post.gallery.length ? { image: { url: `${url}/cover` } } : {}),
     footer: { text: "Want to be next? Post a look in the Community Gallery and collect upvotes." },
   }], {
