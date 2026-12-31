@@ -7,6 +7,7 @@ import { useTransition } from "react";
 import { toast } from "sonner";
 import { sendLookToGame } from "@/app/actions";
 import { reach } from "@/lib/reach";
+import { useAccount } from "@/lib/use-account";
 import { Button } from "@/components/ui/button";
 
 /** Files a look with the visitor's sets, so their next sync brings it into the game. */
@@ -14,11 +15,21 @@ export function SendToGame({ id }: { id: string }) {
   const t = useTranslations("sendToGame");
   const [sending, startSending] = useTransition();
   const unreachable = useTranslations("layout")("unreachable");
+  const [account, , checking] = useAccount();
 
   function send(event: React.MouseEvent) {
     // Cards are links; a send must not open the drawer as well.
     event.preventDefault();
     event.stopPropagation();
+    if (!checking && !account) {
+      // Say how to go on, not only that it did not work: signing in comes back to this look.
+      const next = encodeURIComponent(`/community-gallery/${id}`);
+      toast(t("signIn"), {
+        description: <a href={`/auth/login?provider=discord&next=${next}`} className="underline underline-offset-2">{t("signInLink")}</a>,
+        duration: 9000,
+      });
+      return;
+    }
     startSending(async () => {
       const r = await reach(() => sendLookToGame(id), unreachable);
       if (!r.ok) {
@@ -31,7 +42,7 @@ export function SendToGame({ id }: { id: string }) {
         });
       } else {
         toast.success(t("savedToSets", { name: r.value.name }), {
-          description: <Link href="/loadouts"className="underline underline-offset-2">{t("linkHint")}</Link>,
+          description: <Link href="/loadouts#link-game" className="underline underline-offset-2">{t("linkHint")}</Link>,
         });
       }
     });

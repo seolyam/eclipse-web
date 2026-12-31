@@ -112,6 +112,8 @@ function matches(o: OutfitPost, f: OutfitFilters): boolean {
   // Nobody can bookmark a built-in look.
   if (f.saved) return false;
   if (f.captured && !o.gallery.length) return false;
+  // The game's own sets have no date, so none of them is recent.
+  if (f.since && !(o.createdAt && o.createdAt >= f.since)) return false;
   if (f.authorId && o.authorId !== f.authorId) return false;
   if (f.excludeAuthorId && o.authorId === f.excludeAuthorId) return false;
   if (f.className && !wornBy(o, f.className)) return false;

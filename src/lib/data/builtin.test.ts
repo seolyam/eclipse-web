@@ -138,6 +138,7 @@ describe("the built-in looks", () => {
 
   it("has no capture to show, because none exists yet", async () => {
     expect(await repo.listOutfits({ sort: "top", captured: true })).toEqual({ posts: [], total: 0 });
+    expect(await repo.listOutfits({ sort: "newest", since: "2000-01-01T00:00:00.000Z" })).toEqual({ posts: [], total: 0 });
   });
 
   it("indexes every look for search, without names it does not have", async () => {
